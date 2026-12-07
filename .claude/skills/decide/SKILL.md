@@ -10,11 +10,12 @@ description: >-
   decide", "what do I need to decide about X", "lay out the options", "give me
   a decision sheet", or "I need to make some calls on X". Also use when a pasted
   message starts with the decide-answers HTML comment marker. Do NOT use for a single quick
-  choice you can answer in a sentence, or for writing up a choice already made
+  choice you can answer in a sentence, for choosing a visual look the user needs
+  to see rendered (use decide-design), or for writing up a choice already made
   (use architectural-decisions to record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Decide
