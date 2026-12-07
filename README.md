@@ -18,8 +18,8 @@ A curated collection of Claude Code skills for software engineering excellence, 
 | **continue-epic** | Pick up the next incomplete issue from a local file-based roadmap (`prompts/github-issues/`) and drive it to a merge-ready PR via TDD — a lighter-weight alternative to the Ralph loop for projects without a GitHub-issue backlog |
 | **cve-remediation** | Remediate dependency vulnerability scanner failures by verifying live registry data and upgrading; suppression is a documented last resort |
 | **de-slopify** | Audit the codebase for sloppy, amateurish, or AI-generated low-quality code and file corroborated findings as Ralph-ready GitHub issues |
-| **decide-design** | Choose a new visual look from a sample book of live rendered options, then write the picks into DESIGN.md, file an ordered epic, and build it lane by lane to merged PRs |
 | **decide** | Turn a prompt into an interactive HTML decision sheet — options, trade-off matrix, costs, risks, examples — whose answers hand back to Claude in one paste |
+| **decide-design** | Choose a new visual look from a sample book of live rendered options, then write the picks into DESIGN.md, file an ordered epic, and build it lane by lane to merged PRs |
 | **discord-ralph-recap** | Post a beautifully formatted Ralph tick-loop recap to Discord on every merged PR — merge rate, review iterations to LGTM, backlog ETA, and a ten-word "what this unlocked" headline |
 | **distribute-skills** | Push well-worn-tools skills, workflows, and multi-directory scaffolding bundles (e.g. the Ralph loop) outward to any target repo via per-target PRs (`metadata.distribute: false`) |
 | **documentation** | Language-specific documentation patterns for docstrings, module docs, and API references |
