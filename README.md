@@ -35,6 +35,7 @@ A curated collection of Claude Code skills for software engineering excellence, 
 | **quick-test** | Run only the test suite relevant to what changed, for rapid local iteration |
 | **review-diff** | Thorough self-review of the current branch's changes against its issue/spec before opening a PR |
 | **scan-issue-writer** | Run a named codebase maintenance scan and convert findings into 6-component, agent-ready GitHub issues, with dedupe and priority labeling |
+| **scope-slider** | Set the original ask beside the plan or the work and size every feature on a five-stop slider, Skeletal to Bloated; the chosen scope hands back to Claude in one paste |
 | **security** | Secure coding practices against OWASP top 10 across four languages |
 | **skill-craft** | Meta-skill for building and validating production-quality skills |
 | **spec-decomposition** | Decompose a SPEC / PRD / RFC into sequenced GitHub epics and prompt-shaped child issues, written to `git-issues/` and filed with `gh issue create --body-file` |

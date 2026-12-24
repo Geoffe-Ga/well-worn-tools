@@ -1,0 +1,185 @@
+// The scope-slider page's own behavior, run in a DOM. The builder is covered by
+// test_scope_slider_build.py. Needs jsdom:
+//   npm install --no-save jsdom@26.1.0 && node --test tests/scope_slider_page.test.mjs
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { JSDOM, VirtualConsole } from "jsdom";
+
+const SKILL = fileURLToPath(new URL("../.claude/skills/scope-slider/", import.meta.url));
+const EXAMPLE = JSON.parse(readFileSync(join(SKILL, "references/example-sheet.json"), "utf8"));
+const MINUS = "\u2212";
+
+function build(edit) {
+  const sheet = structuredClone(EXAMPLE);
+  if (edit) edit(sheet);
+  const dir = mkdtempSync(join(tmpdir(), "scope-slider-"));
+  try {
+    writeFileSync(join(dir, "sheet.json"), JSON.stringify(sheet));
+    execFileSync("python3", ["-I", join(SKILL, "scripts/build.py"), join(dir, "sheet.json")]);
+    return readFileSync(join(dir, "sheet.html"), "utf8");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+
+function open(html, { saved, clipboard, execCommand } = {}) {
+  const errors = [];
+  const virtualConsole = new VirtualConsole().on("jsdomError", (e) => errors.push(e));
+  const { window } = new JSDOM(html, {
+    url: "https://sheets.example/",
+    runScripts: "dangerously",
+    virtualConsole,
+    beforeParse(w) {
+      if (saved) w.localStorage.setItem("scope-slider:" + EXAMPLE.id, saved);
+      if (clipboard) Object.defineProperty(w.navigator, "clipboard", { value: clipboard });
+      w.document.execCommand = execCommand ?? (() => false);
+    },
+  });
+  assert.deepEqual(errors, []);
+  const $ = (selector) => window.document.querySelector(selector);
+  const card = (id) => $(`[data-feature="${id}"]`);
+  return {
+    $,
+    card,
+    text: (selector) => $(selector).textContent,
+    brief: () => $("#export").value,
+    saved: () => window.localStorage.getItem("scope-slider:" + EXAMPLE.id),
+    slide(id, stop) {
+      const input = card(id).querySelector("input[type=range]");
+      input.value = String(stop);
+      input.dispatchEvent(new window.Event("input"));
+    },
+    type(field, value) {
+      field.value = value;
+      field.dispatchEvent(new window.Event("input"));
+    },
+  };
+}
+
+test("starts at what exists, with nothing changed", () => {
+  const page = open(build());
+  assert.equal(page.text("#running"), "No changes yet");
+  assert.equal(page.card("delivery-queue").querySelector(".delta").textContent, "No change");
+  assert.equal(page.card("delivery-queue").querySelector("input[type=range]").value, "5");
+  assert.match(page.brief(), /None\. The reviewer kept every feature at its current size\./);
+});
+
+test("a move shows its impact, its risk, and the new totals per unit", () => {
+  const page = open(build());
+  page.slide("delivery-queue", 1);
+  const card = page.card("delivery-queue");
+  assert.equal(card.querySelector(".delta").textContent, `${MINUS}720 lines (${MINUS}100%)`);
+  assert.match(card.querySelector(".head").textContent, /Matches the ask/);
+  assert.match(card.querySelector(".risk").textContent, /that day's reminders are lost/);
+  assert.equal(page.text("#running"), `1 feature changed: ${MINUS}720 lines (${MINUS}70%) · 0 issues filed`);
+
+  page.slide("delivery-queue", 2);
+  assert.equal(card.querySelector(".risk").hidden, true);
+  assert.match(card.querySelector(".head").textContent, /Over the ask/);
+});
+
+test("clicking a stop moves the slider, and the ask and reset buttons move them all", () => {
+  const page = open(build());
+  const positions = () => EXAMPLE.features.map((f) => Number(page.card(f.id).querySelector("input[type=range]").value));
+  page.card("reminder-email").querySelectorAll(".stop")[3].click();
+  assert.equal(positions()[2], 4);
+  page.$("#snap").click();
+  assert.deepEqual(positions(), EXAMPLE.features.map((f) => f.asked));
+  page.$("#reset").click();
+  assert.deepEqual(positions(), EXAMPLE.features.map((f) => f.now));
+});
+
+test("the brief carries every choice, reason and note", () => {
+  const page = open(build((s) => { s.ask += "\n```\nnested fence\n```"; }));
+  page.slide("delivery-queue", 1);
+  page.slide("daily-job", 3);
+  page.type(page.card("delivery-queue").querySelector("input[type=text]"), "drop it");
+  page.type(page.$("#notes"), "Ship on Friday.");
+  const brief = page.brief();
+  for (const line of [
+    "<!-- scope-slider-choices sheet=2026-12-24-due-date-reminders -->\n# Resize the scope of: Due Date Reminders",
+    "### 1. CUT Delivery queue: Bloated (5 of 5) to Skeletal (1 of 5)",
+    `- Estimated impact: ${MINUS}720 lines (720 to 0). Now is measured`,
+    "- What exists now: The queue, a dead-letter table",
+    "- What must exist after: Not present.",
+    "- Risk the reviewer accepted: If the mail service is down",
+    "- Where: app/reminders/queue.py:1, app/reminders/worker.py:1",
+    "- Reviewer note: drop it",
+    "### 2. EXPAND Daily job: Lean (2 of 5) to Solid (3 of 5)",
+    "## Keep exactly as they are\n\n- Reminder preferences: Thorough (4 of 5).",
+    `| lines | 50 | 1,025 | 330 | ${MINUS}695 (${MINUS}68%) |`,
+    "| issues filed | 0 | 7 | 7 | 0 |",
+    "## Reviewer notes\n\n```text\nShip on Friday.\n```",
+    "Do not commit, push or post anywhere",
+    // The ask's own fence must not close the one around it.
+    "````text\nEmail borrowers",
+    "nested fence\n```\n````",
+  ]) {
+    assert.ok(brief.includes(line), `missing from the brief: ${line}\n\n${brief}`);
+  }
+});
+
+test("a planned sheet asks for a plan, not code", () => {
+  const page = open(build((s) => { s.stage = "planned"; }));
+  page.slide("delivery-queue", 1);
+  const brief = page.brief();
+  assert.match(brief, /What the plan must have: Not present\./);
+  assert.match(brief, /Do not write any code/);
+  assert.match(brief, /"Not in this version"/);
+  assert.doesNotMatch(brief, /What exists now|delete the code/);
+  assert.match(page.card("delivery-queue").textContent, /Planned/);
+});
+
+test("choices survive a reload, and a rebuilt sheet can move the starting point", () => {
+  const first = open(build());
+  first.slide("delivery-queue", 2);
+  first.type(first.$("#notes"), "Keep it small.");
+  const saved = first.saved();
+
+  const rebuilt = open(build((s) => { s.features[1].now = 2; }), { saved });
+  assert.equal(rebuilt.card("delivery-queue").querySelector("input[type=range]").value, "2");
+  assert.equal(rebuilt.card("preferences").querySelector(".delta").textContent, "No change");
+  assert.equal(rebuilt.$("#notes").value, "Keep it small.");
+});
+
+test("broken or stale saved data never breaks the page", () => {
+  for (const saved of ["not json", "null", '{"stops":{"delivery-queue":9,"gone":2},"notes":4}']) {
+    assert.equal(open(build(), { saved }).text("#running"), "No changes yet");
+  }
+});
+
+test("a feature id that names an object property is an ordinary feature", () => {
+  const page = open(build((s) => { s.features[0].id = "constructor"; }));
+  assert.equal(page.text("#running"), "No changes yet");
+  assert.equal(page.card("constructor").querySelector("input[type=range]").value, "5");
+});
+
+test("sheet text is shown as text", () => {
+  const page = open(build((s) => { s.features[0].name = "<img src=x onerror=alert(1)>"; }));
+  assert.equal(page.$("#features img"), null);
+  assert.equal(page.card("delivery-queue").querySelector("h2").textContent, "<img src=x onerror=alert(1)>");
+});
+
+test("copy uses the clipboard, then falls back to a selected box", async () => {
+  const copied = [];
+  const good = open(build(), { clipboard: { writeText: async (text) => { copied.push(text); } } });
+  good.$("#copy-top").click();
+  await new Promise(setImmediate);
+  assert.deepEqual(copied, [good.brief()]);
+  assert.match(good.text("#toast"), /^Copied/);
+
+  const blocked = open(build(), { clipboard: { writeText: async () => { throw new Error("denied"); } } });
+  blocked.$("#copy-bottom").click();
+  await new Promise(setImmediate);
+  assert.match(blocked.text("#toast"), /^Copying was blocked/);
+  assert.equal(blocked.$("#export").selectionEnd, blocked.brief().length);
+
+  const legacy = open(build(), { execCommand: () => true });
+  legacy.$("#copy-top").click();
+  assert.match(legacy.text("#toast"), /^Copied/);
+});
