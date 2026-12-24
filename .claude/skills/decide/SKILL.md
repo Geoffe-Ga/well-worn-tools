@@ -11,11 +11,12 @@ description: >-
   a decision sheet", or "I need to make some calls on X". Also use when a pasted
   message starts with the decide-answers HTML comment marker. Do NOT use for a single quick
   choice you can answer in a sentence, for choosing a visual look the user needs
-  to see rendered (use decide-design), or for writing up a choice already made
+  to see rendered (use decide-design), for choosing how far each feature goes
+  (use scope-slider), or for writing up a choice already made
   (use architectural-decisions to record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Decide
