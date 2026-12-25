@@ -124,6 +124,40 @@ test("the brief carries every choice, reason and note", () => {
   }
 });
 
+test("cutting what a kept feature needs warns on both cards, and either button settles it", () => {
+  const page = open(build());
+  const warnings = (id) => [...page.card(id).querySelectorAll(".break")];
+  const buttons = (id) => [...page.card(id).querySelectorAll(".break button")];
+  assert.equal(warnings("preferences").length, 0);
+  assert.doesNotMatch(page.brief(), /break something kept/);
+
+  page.slide("daily-job", 1);
+  for (const id of ["daily-job", "preferences"]) {
+    const [warning, ...others] = warnings(id);
+    assert.equal(others.length, 0);
+    assert.match(warning.textContent, /^Reminder preferences at Thorough \(4 of 5\) needs Daily job at Lean \(2 of 5\) or higher, and that is at Skeletal \(1 of 5\)\. A choice of days ahead/);
+    assert.deepEqual(buttons(id).map((b) => b.textContent), ["Set Daily job to Lean", "Set Reminder preferences to Solid"]);
+  }
+  assert.equal(warnings("delivery-queue").length, 0);
+  assert.match(page.text("#running"), / · 1 warning$/);
+  assert.ok(page.brief().includes(
+    "## Cuts that break something kept\n\nAsk the reviewer which way out to take for each of these before you change anything.\n\n" +
+    "- Reminder preferences at Thorough (4 of 5) needs Daily job at Lean (2 of 5) or higher, and that is at Skeletal (1 of 5). " +
+    "A choice of days ahead means nothing if the job doesn't run every day. " +
+    "Ways out: Set Daily job to Lean, or Set Reminder preferences to Solid.\n\n"), page.brief());
+
+  buttons("daily-job")[1].click();
+  assert.equal(page.card("preferences").querySelector("input[type=range]").value, "3");
+  assert.equal(page.$(".break"), null);
+  assert.equal(page.$("*:focus"), page.card("daily-job").querySelector("input[type=range]"));
+
+  page.slide("preferences", 5);
+  buttons("preferences")[0].click();
+  assert.equal(page.card("daily-job").querySelector("input[type=range]").value, "2");
+  assert.equal(page.$(".break"), null);
+  assert.doesNotMatch(page.brief(), /break something kept/);
+});
+
 test("a planned sheet asks for a plan, not code", () => {
   const page = open(build((s) => { s.stage = "planned"; }));
   page.slide("delivery-queue", 1);
