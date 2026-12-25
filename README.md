@@ -38,7 +38,7 @@ A curated collection of Claude Code skills for software engineering excellence, 
 | **scope-slider** | Set the original ask beside the plan or the work and size every feature on a five-stop slider, Skeletal to Bloated; the chosen scope hands back to Claude in one paste |
 | **security** | Secure coding practices against OWASP top 10 across four languages |
 | **skill-craft** | Meta-skill for building and validating production-quality skills |
-| **spec-decomposition** | Decompose a SPEC / PRD / RFC into sequenced GitHub epics and prompt-shaped child issues, written to `git-issues/` and filed with `gh issue create --body-file` |
+| **spec-decomposition** | Decompose a SPEC / PRD / RFC into sequenced GitHub epics and prompt-shaped child issues, written to `git-issues/` first and then filed with the labels a picker looks for |
 | **status** | Quick, actionable snapshot of where a local file-based roadmap stands |
 | **stay-green** | Graduated local quality ladder: targeted tests on every Red-Green-Refactor cycle, then `./scripts/check-all.sh` (or `pre-commit run --all-files`) once before pushing |
 | **testing** | Comprehensive test writing with TDD, AAA pattern, and language-specific frameworks |

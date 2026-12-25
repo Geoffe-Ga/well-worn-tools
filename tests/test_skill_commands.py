@@ -17,6 +17,7 @@ MOVED = [
     "flare",
     "git-workflow",
     "scan-issue-writer",
+    "spec-decomposition",
     "stay-green",
 ]
 # These two run no GitHub command of their own.
