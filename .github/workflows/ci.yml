@@ -138,3 +138,9 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund jsdom@26.1.0
           node --test tests/decide_page.test.mjs tests/scope_slider_page.test.mjs
+
+      # Colors, sizes and the keyboard need a real browser. The runner has Chrome.
+      - name: Page accessibility (decide)
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund axe-core@4.14.1 playwright-core@1.66.1
+          node --test tests/decide_a11y.test.mjs
