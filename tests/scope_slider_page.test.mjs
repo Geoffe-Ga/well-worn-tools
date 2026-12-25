@@ -64,6 +64,16 @@ test("a move shows its impact, its risk, and the new totals per unit", () => {
   assert.match(card.querySelector(".head").textContent, /Over the ask/);
 });
 
+test("work that exists isn't said to be Claude's, because anyone can have made it", () => {
+  const origin = (stage) => {
+    const page = open(build((s) => { s.stage = stage; }));
+    page.slide("delivery-queue", 1);
+    return [page.card("delivery-queue").querySelector(".chip").textContent, page.brief().match(/- Origin: (Not .*)/)[1]];
+  };
+  assert.deepEqual(origin("built"), ["Not in the ask", "Not in the ask."]);
+  assert.deepEqual(origin("planned"), ["Added by Claude", "Not in the ask. Claude added it."]);
+});
+
 test("clicking a stop moves the slider, and the ask and reset buttons move them all", () => {
   const page = open(build());
   const positions = () => EXAMPLE.features.map((f) => Number(page.card(f.id).querySelector("input[type=range]").value));
