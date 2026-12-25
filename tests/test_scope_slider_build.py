@@ -54,6 +54,8 @@ def test_top_level_must_be_object() -> None:
         (lambda s: s.update(unit="  "), "sheet: 'unit' must be a non-empty string"),
         (lambda s: s.update(summary=3), "sheet: 'summary' must be a non-empty string"),
         (lambda s: s.update(unsure="x"), "sheet: 'unsure' must be a list of strings"),
+        (lambda s: s.update(first=0), "sheet: 'first' must be a whole number, 1 or more"),
+        (lambda s: s.update(first=True), "sheet: 'first' must be a whole number, 1 or more"),
         (lambda s: s.update(features=[]), "sheet: 'features' must be a non-empty list"),
         (lambda s: s["features"].append("x"), "features[5]: must be an object"),
         (lambda s: s["features"].append(s["features"][0]), "features[5]: duplicate feature id 'delivery-queue'"),
