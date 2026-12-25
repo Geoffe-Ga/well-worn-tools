@@ -191,9 +191,10 @@ test("a size that nobody touched is marked, on the card and in the brief", () =>
   assert.equal(page.text("#running"), "No changes yet · 5 not chosen yet");
 });
 
-test("with picks it starts at them, and one button takes them all", () => {
+test("a plan starts at the picks, and one button takes them all", () => {
   const picks = [1, 2, 2, 2, undefined];
   const html = build((s) => {
+    s.stage = "planned";
     s.features.forEach((f, i) => { if (picks[i]) f.pick = picks[i]; });
     s.features[0].levels[0].risk = "A lost email.";
   });
@@ -217,6 +218,18 @@ test("with picks it starts at them, and one button takes them all", () => {
   page.$("#reset").click();
   assert.deepEqual(positions(), started);
   assert.match(page.text("#running"), /5 not chosen yet$/);
+});
+
+test("work that exists starts as it is, and the picks are one press away", () => {
+  const page = open(build((s) => { s.features.slice(0, 4).forEach((f) => { f.pick = f.asked; }); }));
+  const positions = () => EXAMPLE.features.map((f) => Number(page.card(f.id).querySelector("input[type=range]").value));
+  assert.deepEqual(positions(), EXAMPLE.features.map((f) => f.now));
+  assert.match(page.text("#how"), /It starts at what exists now\./);
+  assert.match(page.brief(), /None\. The reviewer kept every feature at its current size\./);
+
+  page.$("#use-picks").click();
+  assert.deepEqual(positions(), [1, 1, 2, 2, 4]);
+  assert.doesNotMatch(page.brief(), /Not touched/);
 });
 
 test("the features that matter most can come first, under their own heading", () => {
