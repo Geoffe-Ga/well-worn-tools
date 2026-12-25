@@ -52,6 +52,7 @@ jobs:
           PR: ${{ steps.pr.outputs.number }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           MARKER: '<!-- iteration-trigger -->'
+          REVIEW_AUTHORS: '["Geoffe-Ga", "github-actions[bot]"]'
         run: |
           set -euo pipefail
 
@@ -67,7 +68,13 @@ jobs:
 
           # Find the latest Claude review comment via the deterministic
           # "## Verdict: <verdict>" line that claude-code-review.yml appends.
-          CLAUDE=$(jq -c '[.[] | select(.body | test("(^|\\n)## Verdict:"))] | last // empty' comments.json)
+          # Anyone can comment on a public PR, so only the two accounts that
+          # workflow's `Post review` step can post as count: the owner
+          # (RALPH_BOT_PAT) and github-actions[bot] (the GITHUB_TOKEN fallback).
+          CLAUDE=$(jq -c --argjson authors "$REVIEW_AUTHORS" \
+            '[.[] | select(.user.login as $a | $authors | index([$a]))
+                  | select(.body | test("(^|\\n)## Verdict:"))] | last // empty' \
+            comments.json)
           if [ -z "$CLAUDE" ]; then
             echo "No Claude review yet - skipping"
             exit 0
