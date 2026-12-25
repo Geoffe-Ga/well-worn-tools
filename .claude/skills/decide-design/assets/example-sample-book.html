@@ -191,7 +191,7 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
   <div class="qs" id="qs"></div>
   <section class="out" id="out" aria-labelledby="out-h">
     <h2 id="out-h">Your picks, ready for Claude</h2>
-    <p class="small">Copy this and paste it to Claude with “/flare this”. Anything you didn't pick stays as Warmly is today.</p>
+    <p class="small">Copy this and paste it to Claude. Anything you didn't pick stays as Warmly is today.</p>
     <div class="note" style="display:block"><label for="overall">Anything else Claude should know?</label>
       <textarea id="overall" placeholder="For example: keep the home screen calm, I love the threads but thinner"></textarea></div>
     <div class="row"><button class="btnx" id="copy" type="button">Copy for Claude</button><button class="btnx s" id="reset" type="button">Start over</button><span class="msg" id="msg" role="status"></span></div>
@@ -316,7 +316,7 @@ const phone=document.getElementById('phone');
 function spec(){
  const c=cur(),d=new Date();
  const date=d.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
- let t=`# Warmly design overhaul: my picks\n\nPicked on ${date} in the Warmly design choices page. Please /flare this and build it.\n\n`;
+ let t=`# Warmly design overhaul: my picks\n\nPicked on ${date} in the Warmly design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
  Q.forEach((q,i)=>{const o=q.opts.find(x=>x.v===c[q.id]);const picked=st.picks[q.id]!==undefined;
   t+=`${i+1}. ${q.name}: ${o.n}${o.today?' (unchanged)':''}${picked?'':' (not picked, keep today)'}\n   ${o.spec}\n`;
   const n=(st.notes[q.id]||'').trim();if(n)t+=`   My note: ${n}\n`;});

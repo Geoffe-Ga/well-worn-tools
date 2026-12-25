@@ -1,20 +1,15 @@
 ---
 name: decide-design
 description: >-
-  Run a visual design overhaul from choice to merged code. Build a one-page
-  sample book whose options are live rendered samples, not descriptions, with
-  a phone preview that combines every pick. Then write the picks into
-  DESIGN.md, file an ordered epic of build issues, and drive them to merged
-  PRs. Use when the user says "/decide-design", "give me design options",
-  "help me pick a look", "design overhaul", "let me choose fonts, icons and
-  colours", or pastes a block starting "# ... design overhaul: my picks". Do
-  NOT use for decisions that are about trade-offs rather than looks, such as
-  architecture, vendors or process (use decide). Do NOT use for polishing one
-  screen to an existing system (use frontend-aesthetics) or for filing a single
-  ticket (use flare).
+  Use when the user says "/decide-design", "give me design options", "help me
+  pick a look", "design overhaul" or "let me choose fonts, icons and colours",
+  or pastes a block starting "# ... design overhaul: my picks". Shows live
+  samples and a phone preview of the picks together, then writes the picks to
+  DESIGN.md and builds them. Do NOT use for trade-offs rather than looks (use
+  decide), or for polishing one screen in a look that's already set.
 metadata:
   author: Geoff
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Decide Design
@@ -52,7 +47,17 @@ If an artifact or page-publishing tool is available, read its page rules, then p
 
 ### Step 4: Write the picks into the design system
 
-When the block comes back:
+When the block comes back, keep it word for word. Every later step works from it, and a retyped hex value or a lost note builds the wrong look.
+
+If `${CLAUDE_PLUGIN_ROOT}/scripts/design.py` exists (App Goblin ships it), save the pasted block to a file exactly as it came, with nothing before or after it, and run this first. It adds the block to `docs/goblin/DESIGN.md` unchanged. It refuses a block that was cut short, so ask for a new copy then:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" save --folder <project> --picks <file> --date <today>
+```
+
+Without it, paste the block into the project's `DESIGN.md` yourself, unchanged, under a heading with today's date.
+
+Then:
 
 1. Play it back as a short table of element and pick, and flag any pick that needs a ratified record changed.
 2. Before building anything, check that the default branch's CI is green. If every PR fails the same way on code it did not touch (for example a new dependency advisory), fix that shared cause first in its own PR.
@@ -60,9 +65,9 @@ When the block comes back:
 
 ### Step 5: File the build as an ordered epic
 
-Use the `flare` skill's epic decomposition, or file directly with `gh issue create --body-file`. File one epic holding the picks table, and sub-issues in dependency order. Write each in the six-part prompt format: role, goal, context, output format, acceptance criteria, constraints.
+File one epic holding the picks table, and sub-issues in dependency order. Write each in the six-part prompt format: role, goal, context, output format, acceptance criteria, constraints.
 
-1. **Foundation:** write every pick into `DESIGN.md`, build the token-level ones (fonts, colours, type, buttons, cards), and mark the rest "built in #N". This keeps `DESIGN.md` honest and its token-sync test green.
+1. **Foundation:** turn the picks into the project's design system in `DESIGN.md`, build the token-level ones (fonts, colours, type, buttons, cards), and mark the rest "built in #N". This keeps `DESIGN.md` honest and its token-sync test green.
 2. **Components:** the icon set, then the illustrations. These can run in parallel once the foundation has merged.
 3. **Layouts** that use them, such as the home screen.
 4. **Motion**, after the parts it animates exist.
@@ -92,7 +97,7 @@ The owner says "help me pick a button style and a card style". Build a two-quest
 
 ### Example 3: The owner says "write my answers to DESIGN.md" but pasted nothing
 
-The picks live in their browser. Ask them to press **Copy for Claude** and paste it. Don't guess the picks or try to read their browser storage.
+The picks live in their browser. Ask them to press **Copy for Claude** and paste the block. Don't guess the picks or try to read their browser storage.
 
 ## Troubleshooting
 

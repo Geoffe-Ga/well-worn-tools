@@ -47,7 +47,7 @@ Previews are `aria-hidden` mockups made of `span`s, not buttons. Each option is 
 ```
 # <Product> design overhaul: my picks
 
-Picked on <local date> in the <product> design choices page. Please /flare this and build it.
+Picked on <local date> in the <product> design choices page. Please write these picks into DESIGN.md and build them.
 
 1. Typeface: High contrast
    <build spec>
