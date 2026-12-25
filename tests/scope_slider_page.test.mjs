@@ -219,6 +219,19 @@ test("with picks it starts at them, and one button takes them all", () => {
   assert.match(page.text("#running"), /5 not chosen yet$/);
 });
 
+test("the features that matter most can come first, under their own heading", () => {
+  const order = (first) => {
+    const page = open(build((s) => { s.first = first; }));
+    return [...page.$("#features").children].map((el) => el.dataset.feature ?? el.textContent);
+  };
+  const ids = EXAMPLE.features.map((f) => f.id);
+  assert.deepEqual(order(2), ["Start with these 2", ...ids.slice(0, 2), "Everything else, 3 more", ...ids.slice(2)]);
+  assert.equal(order(1)[0], "Start with this one");
+  // When that is all of them, or the sheet doesn't say, a heading would only be in the way.
+  assert.deepEqual(order(5), ids);
+  assert.deepEqual(order(undefined), ids);
+});
+
 test("without a pick there is no button for them", () => {
   const page = open(build());
   assert.equal(page.$("#picks").hidden, true);
