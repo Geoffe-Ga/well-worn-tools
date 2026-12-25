@@ -1,16 +1,15 @@
 ---
 name: security
 description: >-
-  Implement secure coding practices against common vulnerabilities.
-  Use when handling user input, file paths, subprocess calls, SQL queries,
-  API keys, or building web endpoints. Covers input validation, injection
-  prevention, secret management, and XSS/CSRF protection across Python,
-  TypeScript, Go, and Rust. Do NOT use for general error handling
-  (use error-handling skill) or for remediating dependency vulnerability
-  scanner failures and CVE / GHSA advisories (use cve-remediation skill).
+  Use when handling user input, file paths, subprocess calls, SQL queries, or
+  API keys, or when building web endpoints. Secure coding practices against
+  common vulnerabilities: input validation, injection prevention, secret
+  management, and XSS/CSRF protection across Python, TypeScript, Go, and Rust.
+  Do NOT use for general error handling, or for remediating dependency
+  vulnerability scanner failures and CVE / GHSA advisories.
 metadata:
   author: Geoff
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 # Security
@@ -86,7 +85,7 @@ Before deploying:
 - [ ] Logging doesn't include secrets or PII
 
 **Dependencies and deployment**
-- [ ] Dependency audit clean (see the cve-remediation skill for failures)
+- [ ] Dependency audit clean (upgrade to fix a finding; suppress one only as a documented last resort)
 - [ ] Containers use minimal base images and run as a non-root user
 - [ ] Database credentials come from the environment/secret store only
 
