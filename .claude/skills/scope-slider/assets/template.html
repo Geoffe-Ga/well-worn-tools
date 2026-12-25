@@ -433,6 +433,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
         broken.map(function (b) { return "- " + breakText(b) + " Ways out: " + waysOut(b).map(wayText).join(", or ") + "."; }).join("\n"));
     }
     if (kept.length) parts.push("## Keep exactly as they are\n\n" + kept.map(keepLine).join("\n"));
+    // These are above too: what would change, and that nobody chose it yet.
     var open = untouched();
     if (open.length) {
       parts.push("## Not touched by the reviewer\n\n" +
