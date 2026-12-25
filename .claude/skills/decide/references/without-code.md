@@ -53,6 +53,10 @@ Play the answers back in a short list. Then write them in this form, which is th
 ## Small choices I made
 
 - Where it runs: Railway, because it runs the app and its database in one place. To change it, say where. It takes about a day before launch.
+
+## What they said about the whole project
+
+- It has to work for my dad, who is 80.
 ````
 
 A script can read this later, and it stops at anything that differs. So:
@@ -63,7 +67,8 @@ A script can read this later, and it stops at anything that differs. So:
 - `deferred` is for "later". `for_now` holds your pick. Ask again before the first work that depends on it.
 - `open` is for one they skipped. Its `choice` is empty, and the list says `no answer`.
 - `notes` holds what they said beside a choice, in their words. In the list, a line break in a note is ` / `.
-- Leave out the last part if you made no small choices.
+- A remark that belongs to no single decision goes in the last part, in their words. Don't put it beside the nearest choice, where it would read as a condition on that one. It binds all the work, so tell them where it changes something.
+- Leave out either of the last two parts if it would be empty.
 
 Then go on from the list in step 6, without its scripts.
 
