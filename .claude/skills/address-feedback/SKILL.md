@@ -1,10 +1,9 @@
 ---
 name: address-feedback
 description: >-
-  Use when someone says "address the feedback", "fix the review comments",
-  "respond to Claude's review", or "merge if Claude said LGTM". Fixes what the
-  newest verdict asks for, files the rest as issues, and merges when every
-  gate passes. Do NOT use for giving a review (use comprehensive-pr-review).
+  Use when someone says "address the feedback", "fix the review comments" or
+  "merge if Claude said LGTM". Fixes what the newest verdict asks for, files
+  the rest, and merges when every gate passes.
 metadata:
   author: Geoff
   version: 3.0.0
@@ -24,7 +23,7 @@ Every merge also needs green checks on that same commit.
 
 The steps below use App Goblin's GitHub helper, `${CLAUDE_PLUGIN_ROOT}/scripts/github.py`. If that file isn't there, or the path wasn't filled in for you, take the same step from [references/without-the-helper.md](references/without-the-helper.md), which uses `gh api`. Both work in Claude Duet and other cloud sessions, where the GitHub tool's other commands are refused.
 
-The helper answers in JSON. If it exits with anything but 0, pass on its reason and stop: comments you couldn't read aren't "no comments", and checks you couldn't read aren't green.
+The helper answers in JSON. Exit code 2 means that it didn't take the command. If you wrote it as it stands here, the helper is an older version, so take that step from the same page. If it exits with anything else but 0, pass on its reason and stop: comments you couldn't read aren't "no comments", and checks you couldn't read aren't green.
 
 Write every text you post to a file first, and hand over the file.
 

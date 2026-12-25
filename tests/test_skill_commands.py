@@ -9,9 +9,18 @@ import pytest
 
 SKILLS = Path(__file__).resolve().parent.parent / ".claude" / "skills"
 # The skills that were moved to App Goblin's helper. The others still use GitHub's own commands.
-MOVED = ["address-feedback", "await-claude-review", "ci-debugging", "git-workflow", "stay-green"]
-# stay-green runs no GitHub command of its own. It names the skills that do.
-USES_GITHUB = [name for name in MOVED if name != "stay-green"]
+MOVED = [
+    "address-feedback",
+    "await-claude-review",
+    "ci-debugging",
+    "comprehensive-pr-review",
+    "flare",
+    "git-workflow",
+    "scan-issue-writer",
+    "stay-green",
+]
+# These two run no GitHub command of their own.
+USES_GITHUB = [name for name in MOVED if name not in {"comprehensive-pr-review", "stay-green"}]
 HELPER = '"${CLAUDE_PLUGIN_ROOT}/scripts/github.py"'
 FALLBACK = "references/without-the-helper.md"
 REFUSED = re.compile(r"\bgh (?!api\b)[a-z]+|graphql", re.IGNORECASE)

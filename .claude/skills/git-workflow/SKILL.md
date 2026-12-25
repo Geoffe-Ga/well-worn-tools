@@ -2,8 +2,8 @@
 name: git-workflow
 description: >-
   Use when creating an issue, starting new work, making a branch, committing,
-  or opening a PR. Every change goes from an issue to a merged PR. Do NOT use
-  for reviewing a PR, answering its feedback, or debugging.
+  or opening a PR. Takes a change from an issue to a merged PR. Not for
+  reviewing a PR or answering feedback.
 metadata:
   author: Geoff
   version: 2.0.0
@@ -17,7 +17,7 @@ Issue-first development: every change starts with an issue, flows through a bran
 
 The steps below use App Goblin's GitHub helper, `${CLAUDE_PLUGIN_ROOT}/scripts/github.py`. If that file isn't there, or the path wasn't filled in for you, take the same step from [references/without-the-helper.md](references/without-the-helper.md), which uses `gh api`. Both work in Claude Duet and other cloud sessions, where the GitHub tool's other commands are refused.
 
-The helper answers in JSON. If it exits with anything but 0, pass on its reason and stop: a list you couldn't read isn't an empty one.
+The helper answers in JSON. Exit code 2 means that it didn't take the command. If you wrote it as it stands here, the helper is an older version, so take that step from the same page. If it exits with anything else but 0, pass on its reason and stop: a list you couldn't read isn't an empty one.
 
 ## Instructions
 

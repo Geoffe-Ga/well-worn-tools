@@ -5,7 +5,7 @@
   Format / Examples / Constraints; see the prompt-engineering skill) because
   every agent-ready issue IS a prompt: an agent worker consumes it directly. An issue missing any
   component gets `needs-spec` instead of `agent-ready` — `needs-spec` is the
-  label the Ralph picker's default exclude list actually honors (see
+  label that a picker's exclude list actually honors (see
   `flare`'s `references/label-guide.md`).
 
   Replace every [bracketed] placeholder. Delete whichever of the Bug/Feature

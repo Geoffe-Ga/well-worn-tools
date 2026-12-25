@@ -1,23 +1,12 @@
 ---
 name: flare
 description: >-
-  Fast, one-shot bug or feature reporting: research the repo, write a
-  world-class QA/PM ticket, and file it to GitHub Issues with Ralph-ready
-  labels in a single turn. Use when the user says "flare this", "file a bug",
-  "report this", "open an issue for X", "/flare", or hands you a short bug/idea
-  description and wants it turned into a ticket right now. Grounds the report
-  in real code (file:line, snippets, git history), applies the 6-component
-  prompt-engineering framework so the ticket is directly consumable by the
-  Ralph agent fleet, decomposes oversized asks into an epic + sub-issues, and
-  dedupes against existing issues before creating anything. Do NOT use for
-  automated tool-output-driven maintenance scans (use scan-issue-writer), for
-  triaging/closing/grooming the existing backlog (use backlog-grooming), for
-  the root-cause-analysis and TDD fix cycle once an issue already exists (use
-  bug-squashing-methodology), or for reviewing an open PR's diff (use
-  comprehensive-pr-review).
+  Use when someone says "flare this", "file a bug", "report this", or
+  describes a bug or an idea in a sentence. Reads the code, then files one
+  ticket an agent can pick up. Not for a scan.
 metadata:
   author: Geoff
-  version: 1.0.0
+  version: 2.0.0
 ---
 
 # Flare
@@ -26,6 +15,20 @@ Turn a quick verbal bug/feature report into a filed, agent-ready GitHub issue
 — fast. The whole point of `flare` is speed: the user says one sentence, you
 do the legwork, an issue lands with a URL. Don't make the user re-explain
 what a competent repo search would have told you.
+
+## Which commands to use
+
+The steps below use App Goblin's GitHub helper,
+`${CLAUDE_PLUGIN_ROOT}/scripts/github.py`. If that file isn't there, or the
+path wasn't filled in for you, take the same step from
+[references/without-the-helper.md](references/without-the-helper.md), which
+uses `gh api`. Both work in Claude Duet and other cloud sessions, where the
+GitHub tool's other commands are refused.
+
+The helper answers in JSON. Exit code 2 means that it didn't take the command.
+If you wrote it as it stands here, the helper is an older version, so take that
+step from the same page. If it exits with anything else but 0, pass on its
+reason and stop: a list you couldn't read isn't an empty one.
 
 ## Instructions
 
@@ -51,13 +54,12 @@ Before writing a word of the ticket, ground it in the actual codebase:
   suspect lines — was this recently changed? Is there a regression window?
 - **Check test coverage**: Does a test already cover this path? If yes and it
   passes, that's evidence for the Context section (or a sign the bug is in
-  an untested branch). If no, note the gap — Ralph will need to write one.
-- **Dedupe**: Search before you draft, not after.
+  an untested branch). If no, note the gap — the fix will need to add one.
+- **Dedupe**: Read the titles before you draft, not after, open and closed.
   ```bash
-  gh issue list --search "<keywords>" --state all --limit 20
+  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" issue list OWNER/REPO --state all
   ```
-  If `gh` isn't available in this session, use `mcp__github__search_issues`
-  or `mcp__github__list_issues` instead. Exact or near-exact match → stop,
+  Read the ones that come close with `issue read OWNER/REPO NUMBER`. Exact or near-exact match → stop,
   report the existing issue number to the user instead of filing a duplicate
   (or add a comment with fresh evidence if the finding has new information).
 
@@ -70,16 +72,18 @@ Decide, from the evidence gathered in Step 2:
 
 - **Type**: `bug` (behavior contradicts spec/expectation) or `feature`
   (net-new capability, including enhancements to existing behavior).
-- **Severity / priority** (bugs — map to Ralph's priority tiers, see
+- **Severity / priority** (bugs — the tiers are in
   `references/label-guide.md`):
-  - `P0` — crash, data loss, security hole, broken auth, prod-down.
+  - `P0` — crash, data loss, security hole, broken auth, prod-down. **A
+    security hole in a public repo doesn't go in a public issue**, because
+    everyone could read it before it's fixed. Tell the user and stop.
   - `P1` — a core user flow is broken with no workaround.
   - `P2` — degraded behavior, workaround exists, or a well-scoped feature.
   - `P3` — cosmetic, minor, or nice-to-have.
   - **Backlog inflow moratorium**: if the repo's `CLAUDE.md` declares one
     (e.g. "no new issues about the development loop until X ships"),
-    findings in its excluded scope — typically the agent loop itself
-    (`scripts/ralph/**` if present), `.github/workflows/**`,
+    findings in its excluded scope — typically the agent loop itself,
+    `.github/workflows/**`,
     scan/lint/pre-commit tooling, dependency hygiene — are filed ONLY when
     they break a required check on `main` or block a merge (then use the
     tiers above as normal). Otherwise stop: report the finding to the user
@@ -94,8 +98,7 @@ Decide, from the evidence gathered in Step 2:
 
 Fill `references/report-template.md` completely — it follows the
 6-component framework (Role / Goal / Context / Output Format / Examples /
-Constraints) from the prompt-engineering skill, so an agent (Ralph or any
-other worker) can pick it straight off the backlog. No placeholders left unfilled. The
+Constraints) from the prompt-engineering skill, so an agent can pick it straight off the backlog. No placeholders left unfilled. The
 Context section must cite real `file:line` and include an actual code
 snippet from Step 2 — not a paraphrase.
 
@@ -106,7 +109,7 @@ if given or inferable — don't invent versions/platforms).
 For a **feature**, the Goal is the capability, and Context must include: the
 user story ("as a ..., I want ..., so that ..."), acceptance criteria as a
 checklist, and — if the request implies a design or UX choice — the smallest
-reasonable default so Ralph isn't blocked waiting on a decision.
+reasonable default so nobody is blocked waiting on a decision.
 
 ### Step 4b — Decompose oversized asks into an epic
 
@@ -114,53 +117,59 @@ If Step 3 flagged this as too big for one issue, follow
 `references/decomposition.md`: create one epic issue (context + the overall
 goal, labeled with both the bare `epic` label AND `epic:<slug>` — the bare
 `epic` token is what actually keeps it out of the picker; `epic:<slug>`
-alone does not, since a label-driven picker such as
-`scripts/ralph/pick-next.sh` matches labels exactly, not by prefix)
+alone does not, since a label-driven picker matches labels exactly, not by
+prefix)
 and 2–5 atomized sub-issues (~300 LoC each, each independently agent-ready,
 labeled `epic:<slug>` only — never the bare `epic` label, or they'd be
-excluded too), linked to the epic via `mcp__github__sub_issue_write` (or
-`gh issue edit --add-...` sub-issue linking where available). Mark
+excluded too), listed in the epic's body as `- [ ] #NUMBER`. Mark
 sub-issues `parallelizable` only if Step 2's research confirms they don't
 touch overlapping files/tables.
 
 ### Step 5 — Label per the picker's vocabulary
 
-See `references/label-guide.md` for the full set (written for the Ralph
-picker; if the repo uses different readiness or priority labels, map onto
-whatever `gh label list` shows). At minimum apply:
+See `references/label-guide.md` for the full set. If the repo uses different
+readiness or priority labels, map onto the ones that the issues from Step 2
+carry. At minimum apply:
 
 - Type: `bug` or `feature`
 - Priority: `P0`–`P3`
 - Readiness: `agent-ready` if every template section is filled with real
-  content, otherwise `needs-spec`. In a repo running the Ralph fleet,
-  `scripts/ralph/pick-next.sh` REQUIRES `agent-ready` by default, so this is
-  the label that decides whether the fleet ever sees the issue: without it nothing is auto-picked, and an incomplete issue stays out
-  by simply not earning it. `needs-triage` decides nothing either way — see
+  content, otherwise `needs-spec`. Where agents pick issues by label, this is
+  the one that decides whether they ever see the issue: without it nothing is
+  auto-picked, and an incomplete issue stays out by simply not earning it.
+  `needs-triage` decides nothing either way — see
   `references/label-guide.md`.
 - `epic:<slug>` on the epic issue and all its sub-issues, if decomposed, PLUS
   the bare `epic` label on the epic issue only (see Step 4b — `epic:<slug>`
   alone does not exclude it from the picker; the bare `epic` token does)
-- `solo` only if the change cannot safely run alongside parallel Ralph
+- `solo` only if the change cannot safely run alongside parallel
   workers (e.g. touches a migration or shared config every other issue also
   touches)
 
-Check `gh label list` first — reuse an existing label; only create a new one
-if nothing fits, per this repo's git-workflow skill. There's no bulk
-label-listing MCP tool; if `gh` isn't available, use
-`mcp__github__get_label` to check a specific candidate name, or infer the
-label set from labels already attached to issues returned by
-`mcp__github__list_issues`.
+Reuse a label that's in use. Create a new one only if nothing fits, per the
+git-workflow skill. One that's already there stays as it is:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" label ensure OWNER/REPO P1 --color d93f0b --description "A main flow is broken"
+```
 
 ### Step 6 — File it
 
 ```bash
-gh issue create --title "type(scope): specific, searchable title" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" issue create OWNER/REPO \
+  --title "type(scope): specific, searchable title" \
   --body-file /tmp/flare-issue.md \
-  --label "bug,P1,agent-ready"
+  --label bug --label P1 --label agent-ready
 ```
 
-If `gh` isn't available, use `mcp__github__issue_write` (action `create`)
-with the same title/body/labels. Title format: conventional-commit-style
+For an epic, file the epic first, then its sub-issues, and then put their
+numbers in the epic's body:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" issue edit OWNER/REPO EPIC --body-file /tmp/flare-epic.md
+```
+
+Title format: conventional-commit-style
 `type(scope): what's actually wrong or wanted` — specific enough that a
 title-only skim tells a maintainer what happened, not just "bug in settings".
 
@@ -215,12 +224,11 @@ If Grep/Glob find no related code at all (genuinely new capability, not a
 missed regression), say so plainly in Context instead of forcing an
 in-code reference — don't fabricate a file:line.
 
-### `gh` is unavailable or unauthenticated
-Use the GitHub MCP equivalents throughout: `mcp__github__search_issues` /
-`mcp__github__list_issues` for dedupe, `mcp__github__get_label` to check a
-label, `mcp__github__issue_write` to file, `mcp__github__sub_issue_write` to
-link sub-issues. If neither works, write the finished body to a file and
-hand the user the path plus the exact `gh issue create` command to run.
+### GitHub can't be reached
+If neither the helper nor `gh api` works, and the session has GitHub's own MCP
+tools (`mcp__github__…`), use those for the same steps. If nothing works, say
+why, and give the user the finished title and body so they can paste them into
+a new issue.
 
 ### User's report doesn't reproduce
 State that in Context: what you tried, what you expected, what actually
