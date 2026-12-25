@@ -13,6 +13,7 @@ from conftest import scope_build as sb
 
 EXAMPLE = sb.SKILL_DIR / "references" / "example-sheet.json"
 SCHEMA = sb.SKILL_DIR / "references" / "schema.md"
+NEED = {"id": "daily-job", "from": 2, "at": 2, "why": "It runs every day."}
 Mutation = Callable[[dict[str, Any]], object]
 
 
@@ -77,6 +78,14 @@ def test_sheet_problems(mutate: Mutation, expected: str) -> None:
         (lambda f: f.update(origin="asked"), "needs the 'quote' that asks for it"),
         (lambda f: f.update(asked=2), "'asked' must be 1"),
         (lambda f: f.update(refs=[1]), "'refs' must be a list of strings"),
+        (lambda f: f.update(needs={}), "'needs' must be a list"),
+        (lambda f: f.update(needs=["daily-job"]), "needs[0]: must be an object"),
+        (lambda f: f.update(needs=[{**NEED, "form": 2}]), "needs[0]: unknown key 'form'"),
+        (lambda f: f.update(needs=[{**NEED, "why": " "}]), "needs[0]: 'why' must be a non-empty string"),
+        (lambda f: f.update(needs=[{**NEED, "from": 1}]), "needs[0]: 'from' must be a stop from 2 to 5"),
+        (lambda f: f.update(needs=[{**NEED, "at": 6}]), "needs[0]: 'at' must be a stop from 2 to 5"),
+        (lambda f: f.update(needs=[{**NEED, "id": "gone"}]), "'needs' names 'gone', which is not another feature"),
+        (lambda f: f.update(needs=[{**NEED, "id": "delivery-queue"}]), "'needs' names 'delivery-queue', which is not"),
         (lambda f: f["levels"].pop(), "'levels' needs exactly 5 stops"),
         (lambda f: f["levels"].__setitem__(1, "x"), ".levels[1]: must be an object"),
         (lambda f: f["levels"][3].pop("scope"), ".levels[3]: 'scope' must be a non-empty string"),
@@ -204,7 +213,7 @@ def test_template_with_a_missing_marker_is_refused() -> None:
 
 def test_schema_documents_every_field() -> None:
     documented = set(re.findall(r"^\| `(\w+)` \|", SCHEMA.read_text(encoding="utf-8"), re.MULTILINE))
-    assert documented == sb.SHEET_KEYS | sb.FEATURE_KEYS | sb.LEVEL_KEYS
+    assert documented == sb.SHEET_KEYS | sb.FEATURE_KEYS | sb.NEED_KEYS | sb.LEVEL_KEYS
 
 
 def test_main_writes_the_page_next_to_the_sheet(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
