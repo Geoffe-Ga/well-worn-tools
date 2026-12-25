@@ -16,7 +16,7 @@ description: >-
   (use architectural-decisions to record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Decide
@@ -36,7 +36,7 @@ The sheet exists so the user can make a **discerning** choice. Every decision ha
 
 ### Step 2: Brand from DESIGN.md (when it exists)
 
-Look for `DESIGN.md` at the repo root, then `docs/DESIGN.md`, then `.claude/DESIGN.md`.
+If the repo's `CLAUDE.md` (or `AGENTS.md`) names the design system's DESIGN.md, use that file. Otherwise look at the repo root, then `docs/DESIGN.md`, then `.claude/DESIGN.md`. Skip any DESIGN.md that `CLAUDE.md` describes as an external or inspiration reference rather than this project's own design system: branding a sheet with someone else's palette is worse than the neutral default.
 
 - **Found:** read all of it. Map its palette, type, and corner radius onto the `theme` tokens in [references/schema.md](references/schema.md#theme-from-designmd). Set `"source"` to the file path. Use only colors and fonts the file actually specifies. Where it leaves a role undefined (for example severity colors), keep the template default. If it has no dark palette, derive one from its accent rather than leaving dark mode unbranded.
 - **Not found:** omit `theme`. The template's neutral palette applies.
