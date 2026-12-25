@@ -2,30 +2,9 @@
 // test_decide_build.py. Needs jsdom:
 //   npm install --no-save jsdom@26.1.0 && node --test tests/decide_page.test.mjs
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { JSDOM, VirtualConsole } from "jsdom";
-
-const SKILL = fileURLToPath(new URL("../.claude/skills/decide/", import.meta.url));
-const SCHEMA = readFileSync(join(SKILL, "references/schema.md"), "utf8");
-const SHEET = JSON.parse(SCHEMA.split("## Minimal example")[1].match(/```json\n([\s\S]*?)\n```/)[1]);
-
-function build(edit) {
-  const sheet = structuredClone(SHEET);
-  if (edit) edit(sheet.decisions);
-  const dir = mkdtempSync(join(tmpdir(), "decide-"));
-  try {
-    writeFileSync(join(dir, "sheet.json"), JSON.stringify(sheet));
-    execFileSync("python3", ["-I", join(SKILL, "scripts/build.py"), join(dir, "sheet.json")]);
-    return readFileSync(join(dir, "sheet.html"), "utf8");
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
-}
+import { SHEET, build } from "./decide_sheet.mjs";
 
 function open(html) {
   const errors = [];
@@ -128,4 +107,28 @@ test("typing another approach chooses it", () => {
   assert.equal(page.$("#opt-session-store-__other").checked, true);
   assert.equal(page.pressed("#later-session-store"), false);
   assert.equal(page.answers()[0].status, "decided");
+});
+
+test("a message stays until the next change", () => {
+  const page = open(build());
+  page.type("#restore-input", "half a block");
+  assert.match(page.$("#toast").textContent, /isn't a whole block/);
+  page.$("#pick-session-store").click();
+  assert.equal(page.$("#toast").textContent, "");
+});
+
+test("clearing the answers asks first and never loses the focus", () => {
+  const page = open(build());
+  const button = (words) => [...page.$("#clear-row").querySelectorAll("button")].find((b) => b.textContent === words);
+  const focused = () => page.$("#clear-row").ownerDocument.activeElement.textContent;
+  page.$("#pick-session-store").click();
+  button("Clear answers").click();
+  assert.equal(focused(), "Cancel");
+  button("Cancel").click();
+  assert.equal(focused(), "Clear answers");
+  assert.equal(page.answers()[0].status, "decided");
+  button("Clear answers").click();
+  button("Clear").click();
+  assert.equal(focused(), "Clear answers");
+  assert.equal(page.answers()[0].status, "open");
 });
