@@ -16,7 +16,7 @@ description: >-
   record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.3.0
+  version: 1.4.0
 ---
 
 # Decide
@@ -32,7 +32,8 @@ The sheet exists so the user can make a **discerning** choice. Every decision ha
 1. Read the prompt, then gather context: `CLAUDE.md`, any ADRs (`docs/architecture/ADR/`, `docs/adr/`), the docs and code the prompt touches, and anything the user linked.
 2. List the forks the prompt implies. Keep a decision only when **its answer changes what gets built or done** and it isn't already settled. Drop anything an ADR, CLAUDE.md, or the user has already decided. Never re-litigate a choice the user has made.
 3. Aim for 3–7 decisions. Order them so upstream choices come first, and in a summary, say when one decision depends on another ("Only matters if you pick X above").
-4. If the prompt implies only one decision, make a one-decision sheet. If it implies none, say so and don't build a sheet.
+4. A fork that isn't worth a card is still a choice. Make it yourself, and tell the user in one list what you chose, why, and how to change it. If `${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py` exists (App Goblin ships it), list each one with its `add-default` command, which keeps them in `docs/goblin/DECISIONS.md`. When the user changes one, `change-default` says which decisions to ask about again.
+5. If the prompt implies only one decision, make a one-decision sheet. If it implies none, say so and don't build a sheet.
 
 ### Step 2: Brand from DESIGN.md (when it exists)
 
