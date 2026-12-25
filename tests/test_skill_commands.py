@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -64,3 +65,21 @@ def test_the_guard_knows_a_refused_command(line: str) -> None:
 @pytest.mark.parametrize("line", ["gh api repos/o/r/pulls", "through pull requests", "gh-pages"])
 def test_the_guard_lets_other_words_through(line: str) -> None:
     assert not REFUSED.search(line)
+
+
+def test_flare_leads_to_app_goblins_script() -> None:
+    """The page takes the place of steps 4 to 7, so the skill has to name it before step 1."""
+    skill = (SKILLS / "flare" / "SKILL.md").read_text(encoding="utf-8")
+    page = (SKILLS / "flare" / "references/in-app-goblin.md").read_text(encoding="utf-8")
+    before_the_steps = skill.split("### Step 1")[0]
+    assert "](references/in-app-goblin.md) in place of steps 4 to 7" in before_the_steps
+    commands = re.findall(r'"\$\{CLAUDE_PLUGIN_ROOT\}/scripts/flare\.py" (\w+)', page)
+    assert commands == ["near", "file", "again", "ask", "answer"]
+
+
+def test_the_example_of_a_report_is_whole() -> None:
+    """The script takes no other parts than these, and the page explains the ones that need it."""
+    page = (SKILLS / "flare" / "references/in-app-goblin.md").read_text(encoding="utf-8")
+    draft = json.loads(page.split("```json\n")[1].split("\n```")[0])
+    explained = set(re.findall(r"^- \*\*`(\w+)`\*\*", page, re.MULTILINE))
+    assert explained - {"related", "filed", "first", "before"} <= set(draft)
