@@ -30,6 +30,8 @@ async function open(t, options) {
     route.request().url() === PAGE ? route.fulfill({ contentType: "text/html", body: html }) : route.abort());
   await context.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) } });
+    // The page's second way to copy. Many app views refuse both.
+    document.execCommand = () => false;
   });
   const page = await context.newPage();
   await page.goto(PAGE);
