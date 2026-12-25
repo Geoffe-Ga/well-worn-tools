@@ -35,7 +35,7 @@ Play the answers back in a short list. Then write them in this form, which is th
 # Decisions: Tool shelf
 
 1. **How neighbors sign in** (`sign-in`): A link by email
-   - Notes: Only our street.
+   - Notes: Send the link again if they lose it.
 2. **Deposits** (`deposits`): Ask me later (No deposits for now)
 3. **How long a loan lasts** (`loans`): Other: until the owner asks
 
@@ -43,7 +43,7 @@ Play the answers back in a short list. Then write them in this form, which is th
 {
   "sheet": "2026-12-24-shelf",
   "answers": [
-    {"id": "sign-in", "status": "decided", "choice": ["link"], "other": "", "notes": "Only our street."},
+    {"id": "sign-in", "status": "decided", "choice": ["link"], "other": "", "notes": "Send the link again if they lose it."},
     {"id": "deposits", "status": "deferred", "choice": ["__defer"], "for_now": ["none"], "other": "", "notes": ""},
     {"id": "loans", "status": "decided", "choice": ["__other"], "other": "until the owner asks", "notes": ""}
   ]
@@ -56,7 +56,7 @@ Play the answers back in a short list. Then write them in this form, which is th
 
 ## What they said about the whole project
 
-- It has to work for my dad, who is 80.
+- Only people on our street should see phone numbers.
 ````
 
 A script can read this later, and it stops at anything that differs. So:
