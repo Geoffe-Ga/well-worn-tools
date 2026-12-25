@@ -1,24 +1,12 @@
 ---
 name: spec-decomposition
 description: >-
-  Decompose a SPEC, PRD, RFC, or design doc into a sequenced set of
-  GitHub epics and child issues, where each issue is a self-contained
-  prompt an agent or engineer can execute end-to-end. Use when the user
-  says "decompose this spec", "break this PRD into issues", "file epics
-  from this design doc", or "plan the implementation". Each issue is
-  shaped as a 6-component prompt (prompt-engineering), sequenced via
-  tracer-code so the skeleton lands first and every later issue keeps
-  the system demoable, and gated by stay-green Done-Done plus
-  max-quality-no-shortcuts anti-bypass rules. Issue bodies are written
-  to `git-issues/` and filed via `gh issue create --body-file`, matching
-  the file-based pattern in git-workflow. Do NOT use for single-task
-  issue or PR creation (use git-workflow), backlog cleanup of existing
-  issues (use backlog-grooming), PR code review (use
-  comprehensive-pr-review), or choosing between technical approaches
-  inside a SPEC (use architectural-decisions).
+  Use when the user says "decompose this spec", "break this PRD into issues" or
+  "file epics from this". Splits a spec into ordered issues, a skeleton first.
+  Not for a single issue.
 metadata:
   author: Geoff
-  version: 1.0.0
+  version: 2.0.0
 ---
 
 # Spec Decomposition
@@ -32,7 +20,13 @@ This skill stitches four other skills together:
 - **stay-green** — every issue ends with explicit Done-Done gates: tests pass + pre-commit clean.
 - **max-quality-no-shortcuts** — every issue forbids `noqa`, `type: ignore`, and similar bypasses except under the documented escape hatch.
 
-Files land in `git-issues/` at the repo root and are filed with `gh issue create --body-file`, the same file-based pattern git-workflow uses.
+Files land in `git-issues/` at the repo root and are filed from there, the same file-based pattern git-workflow uses.
+
+## Which commands to use
+
+The steps below use App Goblin's GitHub helper, `${CLAUDE_PLUGIN_ROOT}/scripts/github.py`. If that file isn't there, or the path wasn't filled in for you, take the same step from [references/without-the-helper.md](references/without-the-helper.md), which uses `gh api`. Both work in Claude Duet and other cloud sessions, where the GitHub tool's other commands are refused.
+
+The helper answers in JSON. Exit code 2 means that it didn't take the command. If you wrote it as it stands here, the helper is an older version, so take that step from the same page. If it exits with anything else but 0, pass on its reason and stop: a list you couldn't read isn't an empty one.
 
 ## Instructions
 
@@ -105,7 +99,7 @@ This is non-negotiable boilerplate; copy it verbatim from `references/templates.
 
 ### Step 7: Write All Files to `git-issues/` First
 
-Before calling `gh`, lay out the full decomposition on disk so the user can review it as a whole.
+Before filing anything, lay out the full decomposition on disk so the user can review it as a whole.
 
 ```bash
 mkdir -p git-issues
@@ -125,44 +119,59 @@ git-issues/
 └── ...
 ```
 
-`EPIC_NN` and `ISSUE_NN` are sequence numbers within the decomposition — they get replaced with real GitHub issue numbers after filing (Step 8). Keep the slugs short and stable so cross-references survive.
+`EPIC_NN` and `ISSUE_NN` are sequence numbers within the decomposition — the real GitHub issue numbers replace them during filing (Step 8). Keep the slugs short and stable so cross-references survive.
 
 **Show the user the full file list and at least one epic body + one issue body before filing.** Filing is irreversible enough that a dry-run review saves hours.
 
 ### Step 8: File Epics First, Then Children with Parent Refs
 
-Order matters: epics must exist before children can reference them.
+Order matters: an epic must exist before its children can name it, and a child before the ones that wait for it.
+
+**1. Labels.** Create the ones that are missing. One that's already there stays as it is:
 
 ```bash
-# 1. Check for an existing label set; create only what's missing.
-gh label list
-gh label create "epic" --description "Tracks a workstream from a SPEC" --color "5319e7"
-gh label create "spec-decomposition" --description "Issue filed from a SPEC decomposition" --color "0e8a16"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" label ensure OWNER/REPO epic --color 5319e7 --description "Tracks a workstream from a spec"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" label ensure OWNER/REPO agent-ready --color 0e8a16 --description "Complete enough for an agent to build"
+```
 
-# 2. File each epic, capture its number.
-EPIC_01=$(gh issue create \
+Whatever picks the next issue goes by labels, so without them nobody finds it:
+
+| Label | On the epic | On a child |
+|---|---|---|
+| `epic` | Yes. It keeps the epic itself from being picked | Never, or the child is passed over too |
+| `epic:<slug>` | Yes | Yes |
+| `agent-ready` | No | Yes, once all six components are filled in |
+| `P0` to `P3` | No | One of them |
+
+If the repo's own picker uses other names, use those.
+
+**2. The epic.** The marker is a hidden name that stays with the issue. If a run stops halfway, the same command returns the issue that's there and files no second one:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" issue create OWNER/REPO \
   --title "epic: Auth" \
   --body-file git-issues/EPIC_01_auth.md \
-  --label "epic,spec-decomposition" \
-  --json number --jq .number)
+  --label epic --label "epic:auth" --marker SLUG.E01
+```
 
-# 3. Substitute the real epic number into every child body, then file.
-sed -i "s/EPIC_01_NUMBER/$EPIC_01/g" git-issues/EPIC_01_ISSUE_*.md
+`SLUG` is a short name for this spec, because another spec's first epic is `E01` too. The answer holds the epic's `number`.
 
-gh issue create \
+**3. Its children, in order.** Put the epic's number in place of `EPIC_01_NUMBER` in each file, and a predecessor's in place of `PRED_NUMBER`. File the children one at a time, because each needs the numbers of the ones before it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" issue create OWNER/REPO \
   --title "feat(auth): Wire skeleton routes with stubbed responses" \
   --body-file git-issues/EPIC_01_ISSUE_01_skeleton.md \
-  --label "spec-decomposition,tracer-code"
+  --label "epic:auth" --label agent-ready --label P2 --marker SLUG.E01.1
 ```
 
-After filing every child, edit each epic on GitHub (or via `gh issue edit --body-file` after rewriting the file) to add the child issue checklist:
+**4. The links.** Give the epic its children, in the order to build them:
 
-```markdown
-## Child Issues
-- [ ] #123 — Skeleton routes
-- [ ] #124 — Login endpoint
-- [ ] #125 — Token refresh
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" epic add OWNER/REPO EPIC_NUMBER 123 124 125
 ```
+
+GitHub then shows them on the epic and counts the closed ones.
 
 ### Step 9: Hand Off
 
@@ -239,7 +248,7 @@ That epic is not vertically sliced. It is probably a horizontal refactor masquer
 
 ### Error: Issue numbers in cross-references are wrong after filing
 
-You either filed children before epics (Step 8 ordering violation) or skipped the `sed` substitution. Edit the affected issues via `gh issue edit <N> --body-file <fixed-file>`; do not leave broken references in place.
+You either filed children before epics (Step 8 ordering violation) or left a placeholder in a file. Fix the file and put it in place with `github.py issue edit OWNER/REPO NUMBER --body-file FILE`. Do not leave broken references in place.
 
 ### Error: User pushes back on the decomposition scope
 
