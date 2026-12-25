@@ -1,6 +1,6 @@
 # Spec Decomposition Templates
 
-Two templates: the epic body and the issue body. Both are designed to be passed to `gh issue create --body-file`.
+Two templates: the epic body and the issue body. Both go to GitHub as files, never as text inside a command.
 
 The issue template is the load-bearing one — it is a **prompt**, not a description. Every section must be filled in. If a section is genuinely empty, the issue is not ready to file.
 
@@ -32,15 +32,6 @@ The epic is done when:
 - [ ] All child issues are closed
 - [ ] Smoke tests for the full epic surface pass on `main`
 
-## Child Issues
-
-_Filled in after child issues are filed (Step 8/9 of spec-decomposition)._
-
-- [ ] #NNN — Skeleton: [brief description]
-- [ ] #NNN — Core: [brief description]
-- [ ] #NNN — Edges: [brief description]
-- [ ] #NNN — Polish: [brief description]
-
 ## Sequencing Notes
 
 [Any dependencies on other epics, parallel work that is safe, or work
@@ -53,8 +44,10 @@ section this epic covers.]
 
 ## Labels
 
-`epic`, `spec-decomposition`, plus one domain label (e.g. `auth`, `billing`).
+`epic` and `epic:<slug>`.
 ```
+
+Leave the children out of the text. They're linked after they're filed (Step 8), and GitHub lists them on the epic.
 
 ## Issue Body Template (the Prompt)
 
@@ -150,21 +143,17 @@ have gone outside scope — revert and re-plan.
 
 ## Labels
 
-`spec-decomposition`, plus phase label (`tracer-skeleton` | `core` |
-`edges` | `polish`), plus domain label.
+`epic:<slug>`, `agent-ready`, and one of `P0` to `P3`. Never the bare `epic`.
 ```
 
 ## Filing Order Reminder
 
-```
-1. Epics first.        gh issue create --body-file EPIC_NN_*.md
-2. Capture numbers.    EPIC_NN_NUMBER=<returned-number>
-3. sed substitute      sed -i "s/EPIC_NN_NUMBER/$EPIC_NN_NUMBER/g" \
-                         git-issues/EPIC_NN_ISSUE_*.md
-4. Children next.      gh issue create --body-file EPIC_NN_ISSUE_*.md
-5. Edit epic body.     gh issue edit <epic-number> --body-file <updated-file>
-                       (fills in the Child Issues checklist with real numbers)
-```
+1. The labels that are missing.
+2. The epic. Note its number.
+3. Its children, one at a time and in order. Before each one, put the real numbers in place of `EPIC_NN_NUMBER` and `PRED_NUMBER`.
+4. The links from the epic to its children, in order.
+
+`THIS_ISSUE_NUMBER` stays as it is. Whoever builds the issue knows its number by then.
 
 Never inline issue bodies into `--body` strings. The file is the
 artifact — it's how the user reviews the decomposition before filing and

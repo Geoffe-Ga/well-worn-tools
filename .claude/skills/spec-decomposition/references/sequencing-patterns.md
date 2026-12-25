@@ -10,7 +10,7 @@ shape and adapt the issue titles.
 
 ## Pattern 1: HTTP API Epic
 
-Use when the epic exposes one or more REST/GraphQL endpoints.
+Use when the epic exposes one or more HTTP endpoints.
 
 | # | Phase | Issue title (template) | What lands |
 |---|-------|-----------------------|------------|
