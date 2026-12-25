@@ -9,7 +9,9 @@ import pytest
 
 SKILLS = Path(__file__).resolve().parent.parent / ".claude" / "skills"
 # The skills that were moved to App Goblin's helper. The others still use GitHub's own commands.
-MOVED = ["ci-debugging", "git-workflow"]
+MOVED = ["address-feedback", "await-claude-review", "ci-debugging", "git-workflow", "stay-green"]
+# stay-green runs no GitHub command of its own. It names the skills that do.
+USES_GITHUB = [name for name in MOVED if name != "stay-green"]
 HELPER = '"${CLAUDE_PLUGIN_ROOT}/scripts/github.py"'
 FALLBACK = "references/without-the-helper.md"
 REFUSED = re.compile(r"\bgh (?!api\b)[a-z]+|graphql", re.IGNORECASE)
@@ -26,13 +28,20 @@ def test_a_moved_skill_has_no_refused_command(name: str) -> None:
     assert found == []
 
 
-@pytest.mark.parametrize("name", MOVED)
+@pytest.mark.parametrize("name", USES_GITHUB)
 def test_a_moved_skill_works_with_and_without_the_helper(name: str) -> None:
     skill = SKILLS / name
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     assert HELPER in text
     assert f"]({FALLBACK})" in text
     assert "gh api" in (skill / FALLBACK).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["address-feedback", "await-claude-review"])
+def test_waiting_never_sleeps_in_a_loop(name: str) -> None:
+    """A loop costs money while nothing happens, and it ends with the session."""
+    text = " ".join(page.read_text(encoding="utf-8") for page in (SKILLS / name).rglob("*.md"))
+    assert not re.search(r"\bevery ~?\d+ ?s\b|\bsleep \d|\bwhile (?:true|!|\[)|\buntil \[", text)
 
 
 @pytest.mark.parametrize(
