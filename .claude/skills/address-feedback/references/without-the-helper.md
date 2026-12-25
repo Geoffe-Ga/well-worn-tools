@@ -57,7 +57,7 @@ Once every gate holds, go by `mergeable_state`. Read it again first.
 | `mergeable_state` | What to do |
 |---|---|
 | `clean` or `behind` | Nothing is left to wait for. Merge the exact commit. |
-| `blocked` | GitHub waits for a required check or an approval. If no check has failed, turn on auto-merge, and GitHub merges once those pass. If one has failed, don't: it would wait forever. |
+| `blocked` | GitHub waits for a required check or an approval. If a check has failed, stop. If they're still running, wait for them and read this again, or turn on auto-merge where the next part allows it. |
 | `unstable` | Every required check passed, and another is running or has failed. Wait for a running one. A failed one doesn't block: merge the exact commit, and name the check in your report. |
 
 Merge the exact commit. GitHub refuses if the branch has moved on:
@@ -66,7 +66,9 @@ Merge the exact commit. GitHub refuses if the branch has moved on:
 gh api -X PUT repos/OWNER/REPO/pulls/NUMBER/merge -f merge_method=squash -f sha=COMMIT
 ```
 
-Turn on auto-merge with the first of these that works:
+**Auto-merge takes whatever the branch holds by then**, so a late push can slip in behind the review. Turn it on only where GitHub itself holds a new push back: the main branch requires a check that runs the review again and fails without a good verdict, or it requires an approval that a new push takes away. If you can't see that it does, wait for the checks and merge the exact commit.
+
+Turn it on with the first of these that works:
 
 1. The tool `mcp__github__enable_pr_auto_merge`, with `mergeMethod: "SQUASH"`.
 2. In a Claude Code cloud session: `gh api -X PUT repos/OWNER/REPO/pulls/NUMBER/ccr/auto_merge -f merge_method=squash`. This address belongs to the session too.

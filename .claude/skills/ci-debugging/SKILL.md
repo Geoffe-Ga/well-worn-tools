@@ -2,8 +2,8 @@
 name: ci-debugging
 description: >-
   Use when CI fails on a PR, tests pass locally but fail in CI, or you're
-  tempted to say "pre-existing issue". Reads the failed log, then finds the
-  cause. Do NOT use for a failure that only happens locally.
+  tempted to say "pre-existing issue". Reads the failed log and finds the
+  cause. Not for a failure that's only local.
 metadata:
   author: Geoff
   version: 2.0.0
@@ -17,7 +17,7 @@ If tests passed before and fail now, YOUR changes broke something. Debug properl
 
 The steps below use App Goblin's GitHub helper, `${CLAUDE_PLUGIN_ROOT}/scripts/github.py`. If that file isn't there, or the path wasn't filled in for you, take the same step from [references/without-the-helper.md](references/without-the-helper.md), which uses `gh api`. Both work in Claude Duet and other cloud sessions, where the GitHub tool's other commands are refused.
 
-The helper answers in JSON. If it exits with anything but 0, pass on its reason and stop: a list you couldn't read isn't an empty one.
+The helper answers in JSON. Exit code 2 means that it didn't take the command. If you wrote it as it stands here, the helper is an older version, so take that step from the same page. If it exits with anything else but 0, pass on its reason and stop: a list you couldn't read isn't an empty one.
 
 ## Instructions
 

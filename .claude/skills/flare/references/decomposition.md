@@ -19,8 +19,7 @@ size one agent can finish in a single reviewable PR.
    unit of work, it's a tracking/coordination issue, and the picker requires
    `agent-ready` by default, so withholding it already keeps the epic out. It
    must ALSO carry the bare `epic` label (not just `epic:<slug>` — see step 5):
-   that's the literal token a label-driven picker such as
-   `scripts/ralph/pick-next.sh` excludes by default, its
+   that's the literal token a label-driven picker excludes by default, its
    label filtering is exact-match rather than prefix-match, and it keeps the
    epic out even for a caller who has disabled the require gate.
 
@@ -44,10 +43,9 @@ size one agent can finish in a single reviewable PR.
    concurrently despite sharing the `epic:<slug>` label — only do this when
    Step 2's research confirmed no file/table overlap.
 
-6. **Link sub-issues to the epic.** Prefer `mcp__github__sub_issue_write`
-   (action `add_sub_issue`) so GitHub's native sub-issue relationship shows
-   the hierarchy. If unavailable, reference the epic number in each
-   sub-issue's Context and list each sub-issue number in the epic's body.
+6. **Link sub-issues to the epic.** Name the epic's number in each
+   sub-issue's Context, and list each one in the epic's body as
+   `- [ ] #NUMBER`, so GitHub ticks it when the sub-issue closes.
 
 ## Sizing rule of thumb
 

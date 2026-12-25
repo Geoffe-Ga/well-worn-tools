@@ -1,10 +1,9 @@
 ---
 name: stay-green
 description: >-
-  Use when writing a feature, fixing a bug, or doing any development work.
-  Failing test first, then the code, then the repo's one check script, green
-  before every push. Do NOT use for a check that failed on GitHub (use
-  ci-debugging).
+  Use when writing a feature, fixing a bug, or doing any development work. A
+  failing test first, then the code, then the repo's one check script before
+  every push. Not for a check that failed on GitHub.
 metadata:
   author: Geoff
   version: 2.1.0
