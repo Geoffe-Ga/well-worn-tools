@@ -39,6 +39,13 @@ def test_the_example_has_the_parts_that_the_page_copies() -> None:
         assert ("for_now" in answer) == (answer["choice"] == ["__defer"])
 
 
+def test_a_remark_about_the_whole_project_has_its_own_place() -> None:
+    """It comes after the data, so a script hands it back and never reads it as an answer."""
+    after = _read("decide", PAGE).split("\n```\n\n## Small choices I made\n")[1].split("\n````")[0]
+    assert "\n## What they said about the whole project\n\n- " in after
+    assert "What they said about the whole project binds all of the work." in _read("decide", "SKILL.md")
+
+
 def test_the_example_shows_all_five_sizes() -> None:
     page = _read("scope-slider", PAGE)
     sizes = re.findall(r"^- \*\*(\w+), \d+:\*\*", page, re.MULTILINE)
