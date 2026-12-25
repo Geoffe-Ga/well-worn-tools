@@ -46,6 +46,12 @@ def test_valid_sheet_passes() -> None:
     db.validate(_sheet())
 
 
+def test_a_question_with_several_answers_can_have_several_picks() -> None:
+    sheet = _sheet()
+    sheet["decisions"][0].update(multi=True, recommended=["pg", "redis"])
+    db.validate(sheet)
+
+
 def test_top_level_must_be_object() -> None:
     assert _problems([]) == ["sheet: top level must be a JSON object"]
 
@@ -56,7 +62,12 @@ def test_top_level_must_be_object() -> None:
         (lambda s: s.update(id="Bad ID"), "'id' must be lowercase"),
         (lambda s: s.update(decisions=[]), "'decisions' must be a non-empty list"),
         (lambda s: s["decisions"][0]["options"].pop(), "needs at least two choices"),
-        (lambda s: s["decisions"][0].update(recommended="nope"), "not one of its option ids"),
+        (lambda s: s["decisions"][0].update(recommended="nope"), "names ['nope'], not one of its option ids"),
+        (lambda s: s["decisions"][0].pop("recommended"), "missing 'recommended'"),
+        (lambda s: s["decisions"][0].update(recommended=[], multi=True), "missing 'recommended'"),
+        (lambda s: s["decisions"][0].update(recommended=["pg"]), "a list only when 'multi' is true"),
+        (lambda s: s["decisions"][0].update(recommended=["pg", "x"], multi=True), "names ['x'], not one"),
+        (lambda s: s["decisions"][0].update(needed_for=3), "'needed_for' must be a non-empty string"),
         (lambda s: s["decisions"][0].pop("recommendation_reason"), "needs a 'recommendation_reason'"),
         (lambda s: s["decisions"][0]["tradeoffs"][0]["values"].update(x="?"), "unknown option id(s) ['x']"),
         (lambda s: s["decisions"][0]["risks"][0].update(severity="extreme"), "'severity' must be one of"),
