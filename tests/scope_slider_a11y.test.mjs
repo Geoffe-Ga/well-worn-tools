@@ -15,6 +15,7 @@ let browser;
 
 // The skill's example, with picks, and one name that is too long for a phone.
 const html = build((sheet) => {
+  sheet.stage = "planned";
   sheet.features.forEach((f) => { f.pick = f.asked; });
   sheet.features[4].name = "Donaudampfschifffahrtsgesellschaftskapitänskajüte".repeat(2);
 });
