@@ -2,30 +2,11 @@
 // test_scope_slider_build.py. Needs jsdom:
 //   npm install --no-save jsdom@26.1.0 && node --test tests/scope_slider_page.test.mjs
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { EXAMPLE, build } from "./scope_slider_sheet.mjs";
 
-const SKILL = fileURLToPath(new URL("../.claude/skills/scope-slider/", import.meta.url));
-const EXAMPLE = JSON.parse(readFileSync(join(SKILL, "references/example-sheet.json"), "utf8"));
 const MINUS = "\u2212";
-
-function build(edit) {
-  const sheet = structuredClone(EXAMPLE);
-  if (edit) edit(sheet);
-  const dir = mkdtempSync(join(tmpdir(), "scope-slider-"));
-  try {
-    writeFileSync(join(dir, "sheet.json"), JSON.stringify(sheet));
-    execFileSync("python3", ["-I", join(SKILL, "scripts/build.py"), join(dir, "sheet.json")]);
-    return readFileSync(join(dir, "sheet.html"), "utf8");
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
-}
 
 function open(html, { saved, clipboard, execCommand } = {}) {
   const errors = [];
@@ -158,11 +139,34 @@ test("cutting what a kept feature needs warns on both cards, and either button s
   assert.doesNotMatch(page.brief(), /break something kept/);
 });
 
+test("minus and plus move one size at a time, and stop at both ends without losing the focus", () => {
+  const page = open(build());
+  const [smaller, bigger] = page.card("daily-job").querySelectorAll(".step");
+  const at = () => page.card("daily-job").querySelector("input[type=range]").value;
+  assert.deepEqual([smaller.textContent, bigger.textContent], [`${MINUS} Smaller`, "+ Bigger"]);
+  assert.equal(smaller.getAttribute("aria-label"), "Smaller: Daily job");
+
+  smaller.focus();
+  smaller.click();
+  assert.equal(at(), "1");
+  assert.equal(smaller.getAttribute("aria-disabled"), "true");
+  smaller.click();
+  assert.equal(at(), "1");
+  assert.equal(page.$("*:focus"), smaller);
+
+  for (const stop of ["2", "3", "4", "5", "5"]) {
+    bigger.click();
+    assert.equal(at(), stop);
+  }
+  assert.equal(bigger.getAttribute("aria-disabled"), "true");
+  assert.equal(smaller.getAttribute("aria-disabled"), "false");
+});
+
 test("a size that nobody touched is marked, on the card and in the brief", () => {
   const page = open(build());
   const card = page.card("delivery-queue");
   const mark = () => !card.querySelector('.head [data-tone="open"]').hidden;
-  const keep = card.querySelector(".actions button");
+  const keep = [...card.querySelectorAll(".actions button")].at(-1);
   page.slide("reminder-email", 2);
   assert.equal(mark(), true);
   assert.equal(keep.textContent, "Keep Bloated");
@@ -175,7 +179,7 @@ test("a size that nobody touched is marked, on the card and in the brief", () =>
   // Keeping the size it started with is a choice, and it survives a reload.
   keep.click();
   assert.equal(mark(), false);
-  assert.equal(keep.parentNode.hidden, true);
+  assert.equal(keep.hidden, true);
   assert.equal(page.$("*:focus"), card.querySelector("input[type=range]"));
   assert.doesNotMatch(page.brief().split("## Not touched by the reviewer")[1], /Delivery queue/);
   assert.match(open(build(), { saved: page.saved() }).text("#running"), / · 3 not chosen yet$/);
@@ -273,7 +277,7 @@ test("copy uses the clipboard, then falls back to a selected box", async () => {
   const blocked = open(build(), { clipboard: { writeText: async () => { throw new Error("denied"); } } });
   blocked.$("#copy-bottom").click();
   await new Promise(setImmediate);
-  assert.match(blocked.text("#toast"), /^Copying was blocked/);
+  assert.match(blocked.text("#toast"), /^Copying was blocked\. The text below is selected/);
   assert.equal(blocked.$("#export").selectionEnd, blocked.brief().length);
 
   const legacy = open(build(), { execCommand: () => true });
