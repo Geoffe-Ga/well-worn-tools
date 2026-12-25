@@ -133,8 +133,8 @@ jobs:
       - name: Pytest
         run: pytest
 
-      # The page's own script needs a DOM, which pytest cannot give it.
-      - name: Page behavior (scope-slider)
+      # A page's own script needs a DOM, which pytest cannot give it.
+      - name: Page behavior (decide, scope-slider)
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund jsdom@26.1.0
-          node --test tests/scope_slider_page.test.mjs
+          node --test tests/decide_page.test.mjs tests/scope_slider_page.test.mjs
