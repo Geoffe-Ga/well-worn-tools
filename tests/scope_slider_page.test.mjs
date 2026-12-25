@@ -10,6 +10,8 @@ const MINUS = "\u2212";
 
 function open(html, { saved, clipboard, execCommand } = {}) {
   const errors = [];
+  // The page's timers wait here until a test lets them go.
+  const timers = new Map();
   const virtualConsole = new VirtualConsole().on("jsdomError", (e) => errors.push(e));
   const { window } = new JSDOM(html, {
     url: "https://sheets.example/",
@@ -19,6 +21,9 @@ function open(html, { saved, clipboard, execCommand } = {}) {
       if (saved) w.localStorage.setItem("scope-slider:" + EXAMPLE.id, saved);
       if (clipboard) Object.defineProperty(w.navigator, "clipboard", { value: clipboard });
       w.document.execCommand = execCommand ?? (() => false);
+      let last = 0;
+      w.setTimeout = (run) => { timers.set(++last, run); return last; };
+      w.clearTimeout = (id) => { timers.delete(id); };
     },
   });
   assert.deepEqual(errors, []);
@@ -30,6 +35,16 @@ function open(html, { saved, clipboard, execCommand } = {}) {
     text: (selector) => $(selector).textContent,
     brief: () => $("#export").value,
     saved: () => window.localStorage.getItem("scope-slider:" + EXAMPLE.id),
+    // Return each thing a screen reader hears after the changes so far.
+    async hear() {
+      const heard = [];
+      const watcher = new window.MutationObserver(() => heard.push($("#said").textContent));
+      watcher.observe($("#said"), { childList: true });
+      for (const [id, run] of timers) { timers.delete(id); run(); }
+      await Promise.resolve();
+      watcher.disconnect();
+      return heard;
+    },
     slide(id, stop) {
       const input = card(id).querySelector("input[type=range]");
       input.value = String(stop);
@@ -319,4 +334,144 @@ test("copy uses the clipboard, then falls back to a selected box", async () => {
   const legacy = open(build(), { execCommand: () => true });
   legacy.$("#copy-top").click();
   assert.match(legacy.text("#toast"), /^Copied/);
+});
+
+// Half a day to a day for each issue, a host for every version, and a database for some.
+const FORECAST = {
+  days: { low: 0.5, high: 1 },
+  monthly: [
+    { id: "host", name: "Hosting", low: 5, high: 10, always: true, why: "The plan is $5." },
+    { id: "db", name: "A database", low: 0, high: 5, why: "It stays on." },
+  ],
+  basis: ["Five finished epics."],
+};
+
+function forecast(edit) {
+  return build((s) => {
+    s.stage = "planned";
+    s.unit = "issues";
+    s.forecast = structuredClone(FORECAST);
+    s.features = s.features.slice(0, 2);
+    s.features[1].needs = [];
+    s.features.forEach((f, i) => {
+      f.now = 5;
+      f.pick = 1;
+      f.levels.forEach((level, stop) => { level.size = stop * (i + 1); });
+    });
+    s.features[0].levels[1].uses = ["db"];
+    s.features[1].levels[2].uses = ["db"];
+    edit?.(s);
+  });
+}
+const likelyOn = (page, id) => page.card(id).querySelector(".detail .small").textContent;
+
+test("the time and the cost move with the sliders", () => {
+  const page = open(forecast());
+  assert.equal(page.text("#likely"), "Likely: nothing to build, $5 to $10 a month to keep online");
+  assert.equal(likelyOn(page, "delivery-queue"), "");
+
+  page.slide("delivery-queue", 3);
+  assert.equal(page.text("#likely"), "Likely: 1 to 2 days to build, $5 to $15 a month to keep online");
+  assert.equal(likelyOn(page, "delivery-queue"), "Likely 1 to 2 days to build. Adds $0 to $5 a month: A database.");
+
+  // The second one shares the database, so only the time grows.
+  page.slide("preferences", 5);
+  assert.equal(page.text("#likely"), "Likely: 5 to 10 days to build, $5 to $15 a month to keep online");
+
+  page.slide("delivery-queue", 1);
+  page.slide("preferences", 2);
+  assert.equal(page.text("#likely"), "Likely: 1 to 2 days to build, $5 to $10 a month to keep online");
+});
+
+test("a time is a range, rounded outward", () => {
+  const cases = [
+    [0.05, 0.1, "2 to 5 hours"], [0.01, 0.02, "a few minutes to 1 hour"], [0.25, 0.25, "12 to 13 hours"],
+    [0.5, 0.5, "1 to 2 days"], [0.25, 0.7, "12 hours to 2 days"], [1 / 48, 1 / 24, "1 to 2 hours"],
+  ];
+  for (const [low, high, said] of cases) {
+    const page = open(forecast((s) => { s.forecast.days = { low, high }; }));
+    page.slide("delivery-queue", 3);
+    assert.equal(page.text("#likely"), `Likely: ${said} to build, $5 to $15 a month to keep online`);
+  }
+});
+
+test("the page says what the forecast rests on", () => {
+  const page = open(forecast());
+  assert.equal(page.$("#forecast").hidden, false);
+  assert.deepEqual([...page.$("#forecast-list").children].map((li) => li.textContent), [
+    "Five finished epics.", "Hosting: $5 to $10 a month. The plan is $5.", "A database: $0 to $5 a month. It stays on.",
+  ]);
+});
+
+test("a forecast can have only a time, only a cost, or only the reason why there's neither", () => {
+  const cases = [
+    [(f) => { delete f.monthly; }, "Likely: 1 to 2 days to build"],
+    [(f) => { delete f.days; }, "Likely: $5 to $15 a month to keep online"],
+    [(f) => { f.monthly[0].low = 10; f.monthly[1].low = 5; delete f.days; }, "Likely: $15 a month to keep online"],
+  ];
+  for (const [edit, said] of cases) {
+    const page = open(forecast((s) => {
+      edit(s.forecast);
+      if (!s.forecast.monthly) s.features.forEach((f) => f.levels.forEach((level) => { delete level.uses; }));
+    }));
+    page.slide("delivery-queue", 3);
+    assert.equal(page.text("#likely"), said);
+  }
+
+  const page = open(build((s) => { s.forecast = { basis: ["Too little to go on for a time."] }; }));
+  assert.equal(page.$("#likely").hidden, true);
+  assert.equal(page.text("#forecast-list"), "Too little to go on for a time.");
+});
+
+test("without a forecast the page says nothing about one", () => {
+  const page = open(build());
+  assert.equal(page.$("#forecast").hidden, true);
+  assert.equal(page.$("#likely").hidden, true);
+  assert.equal(page.card("daily-job").querySelector(".detail .small").hidden, true);
+});
+
+test("work that exists takes no time, and neither does work in another unit", () => {
+  const page = open(forecast((s) => {
+    s.stage = "built";
+    s.features.forEach((f) => { f.now = 3; });
+    s.features[1].unit = "issues filed";
+  }));
+  page.slide("preferences", 5);
+  assert.match(page.text("#likely"), /^Likely: nothing to build, /);
+  page.slide("delivery-queue", 1);
+  assert.match(page.text("#likely"), /^Likely: nothing to build, /);
+  page.slide("delivery-queue", 5);
+  assert.match(page.text("#likely"), /^Likely: 1 to 2 days to build, /);
+});
+
+test("a screen reader hears one short update after a change", async () => {
+  const page = open(forecast());
+  assert.equal(page.$("#said").getAttribute("role"), "status");
+  assert.equal(page.$("#running").hasAttribute("role"), false);
+  assert.deepEqual(await page.hear(), []);
+
+  // A drag passes every stop on its way.
+  for (const stop of [2, 3, 4, 5]) page.slide("delivery-queue", stop);
+  assert.deepEqual(await page.hear(), [
+    "In all, about 4 issues. 2 to 4 days to build, $5 to $15 a month to keep online.",
+  ]);
+
+  // A note changes nothing in it.
+  page.type(page.$("#notes"), "Ship on Friday.");
+  assert.deepEqual(await page.hear(), []);
+});
+
+test("the update names every unit, and counts the warnings", async () => {
+  const page = open(build());
+  page.slide("daily-job", 1);
+  assert.deepEqual(await page.hear(), ["In all, about 1,015 lines and 7 issues filed. 1 warning."]);
+});
+
+test("the brief stays free of the forecast, because nobody chose it", () => {
+  const withOne = open(forecast());
+  const without = open(forecast((s) => {
+    delete s.forecast;
+    s.features.forEach((f) => f.levels.forEach((level) => { delete level.uses; }));
+  }));
+  assert.equal(withOne.brief(), without.brief());
 });

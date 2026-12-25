@@ -13,10 +13,16 @@ const PAGE = "https://sheets.example/";
 const PHONE = { width: 360, height: 640 };
 let browser;
 
-// The skill's example, with picks, and one name that is too long for a phone.
+// The skill's example, with picks, a forecast, and one name that is too long for a phone.
 const html = build((sheet) => {
   sheet.stage = "planned";
   sheet.features.forEach((f) => { f.pick = f.asked; });
+  sheet.forecast = {
+    days: { low: 0.01, high: 0.03 },
+    monthly: [{ id: "queue", name: "A queue", low: 0, high: 5, why: "It stays on." }],
+    basis: ["Five finished epics."],
+  };
+  sheet.features[0].levels[1].uses = ["queue"];
   sheet.features[4].name = "Donaudampfschifffahrtsgesellschaftskapitänskajüte".repeat(2);
 });
 

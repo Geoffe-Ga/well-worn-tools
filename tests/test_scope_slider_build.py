@@ -217,7 +217,8 @@ def test_template_with_a_missing_marker_is_refused() -> None:
 
 def test_schema_documents_every_field() -> None:
     documented = set(re.findall(r"^\| `(\w+)` \|", SCHEMA.read_text(encoding="utf-8"), re.MULTILINE))
-    assert documented == sb.SHEET_KEYS | sb.FEATURE_KEYS | sb.NEED_KEYS | sb.LEVEL_KEYS
+    sheet_keys = sb.SHEET_KEYS | sb.FEATURE_KEYS | sb.NEED_KEYS | sb.LEVEL_KEYS
+    assert documented == sheet_keys | sb.FORECAST_KEYS | sb.DAYS_KEYS | sb.MONTHLY_KEYS
 
 
 def test_main_writes_the_page_next_to_the_sheet(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -245,3 +246,78 @@ def test_main_reports_an_unreadable_sheet(
         src.write_bytes(content)
     assert sb.main([str(src)]) == 1
     assert "Could not read" in capsys.readouterr().err
+
+
+FORECAST: dict[str, Any] = {
+    "days": {"low": 0.5, "high": 1},
+    "monthly": [{"id": "db", "name": "A database", "low": 0, "high": 5, "why": "It stays on."}],
+    "basis": ["Five finished epics."],
+}
+
+
+def _forecast(mutate: Mutation = lambda _: None) -> dict[str, Any]:
+    """Return the example with a forecast, and one stop that uses what costs money."""
+    sheet = _sheet()
+    sheet["forecast"] = json.loads(json.dumps(FORECAST))
+    sheet["features"][0]["levels"][1]["uses"] = ["db"]
+    mutate(sheet)
+    return sheet
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda s: None,
+        lambda s: s["forecast"].pop("days"),
+        lambda s: s["forecast"]["days"].update(low=1),
+        lambda s: s["forecast"]["monthly"][0].update(always=True, low=5),
+        lambda s: s.update(forecast={"basis": ["Too little to go on."]}) or s["features"][0]["levels"][1].pop("uses"),
+    ],
+)
+def test_a_forecast_can_leave_out_what_nobody_knows(mutate: Mutation) -> None:
+    sb.validate(_forecast(mutate))
+
+
+@pytest.mark.parametrize(
+    ("mutate", "expected"),
+    [
+        (lambda s: s.update(forecast=[]), "forecast: must be an object"),
+        (lambda s: s["forecast"].update(typo=1), "forecast: unknown key 'typo'"),
+        (lambda s: s["forecast"].pop("basis"), "forecast: 'basis' must say what it rests on"),
+        (lambda s: s["forecast"].update(basis=[]), "forecast: 'basis' must say what it rests on"),
+        (lambda s: s["forecast"].update(basis=[" "]), "forecast: 'basis' must say what it rests on"),
+        (lambda s: s["forecast"].update(days=3), "forecast.days: needs 'low' and 'high', more than 0"),
+        (lambda s: s["forecast"]["days"].update(typo=1), "forecast.days: unknown key 'typo'"),
+        (lambda s: s["forecast"]["days"].update(low=0), "forecast.days: needs 'low' and 'high', more than 0"),
+        (lambda s: s["forecast"]["days"].update(low=2), "forecast.days: needs 'low' and 'high', more than 0"),
+        (lambda s: s["forecast"]["days"].update(low=True), "forecast.days: needs 'low' and 'high', more than 0"),
+        (lambda s: s["forecast"]["days"].update(high=float("inf")), "forecast.days: needs 'low' and 'high'"),
+        (lambda s: s["forecast"]["days"].update(high=float("nan")), "forecast.days: needs 'low' and 'high'"),
+        (lambda s: s["forecast"].update(monthly={}), "forecast: 'monthly' must be a list"),
+        (lambda s: s["forecast"]["monthly"].append(1), "forecast.monthly[1]: must be an object"),
+        (lambda s: s["forecast"]["monthly"][0].update(typo=1), "forecast.monthly[0]: unknown key 'typo'"),
+        (lambda s: s["forecast"]["monthly"][0].pop("why"), "forecast.monthly[0]: 'why' must be a non-empty string"),
+        (
+            lambda s: s["forecast"]["monthly"][0].update(low=-1),
+            "forecast.monthly[0]: needs 'low' and 'high', 0 or more",
+        ),
+        (lambda s: s["forecast"]["monthly"][0].update(always="yes"), "forecast.monthly[0]: 'always' must be true or"),
+        (lambda s: s["forecast"]["monthly"][0].update(id="A B"), "forecast.monthly[0]: 'id' must be lowercase"),
+        (lambda s: s["forecast"]["monthly"].append(FORECAST["monthly"][0]), "forecast.monthly[1]: duplicate id 'db'"),
+        (
+            lambda s: s["features"][0]["levels"][2].update(uses=["redis"]),
+            "features[0].levels[2]: 'uses' must be a list",
+        ),
+        (lambda s: s["features"][0]["levels"][2].update(uses="db"), "features[0].levels[2]: 'uses' must be a list"),
+        (lambda s: s["features"][0]["levels"][2].update(uses=[["db"]]), "features[0].levels[2]: 'uses' must be a list"),
+        (lambda s: s.pop("forecast"), "features[0].levels[1]: 'uses' must be a list of ids from forecast.monthly"),
+    ],
+)
+def test_a_wrong_forecast_is_named(mutate: Mutation, expected: str) -> None:
+    assert any(problem.startswith(expected) for problem in _problems(_forecast(mutate)))
+
+
+def test_the_schema_shows_a_forecast_that_works() -> None:
+    shown = re.search(r'"forecast": (\{.*?\n\})\n```', SCHEMA.read_text(encoding="utf-8"), re.DOTALL)
+    assert shown
+    sb.validate(_sheet() | {"forecast": json.loads(shown[1])})
