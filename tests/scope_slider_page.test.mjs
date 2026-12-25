@@ -63,7 +63,7 @@ function open(html, { saved, clipboard, execCommand } = {}) {
 
 test("starts at what exists, with nothing changed", () => {
   const page = open(build());
-  assert.equal(page.text("#running"), "No changes yet");
+  assert.equal(page.text("#running"), "No changes yet · 5 not chosen yet");
   assert.equal(page.card("delivery-queue").querySelector(".delta").textContent, "No change");
   assert.equal(page.card("delivery-queue").querySelector("input[type=range]").value, "5");
   assert.match(page.brief(), /None\. The reviewer kept every feature at its current size\./);
@@ -76,7 +76,7 @@ test("a move shows its impact, its risk, and the new totals per unit", () => {
   assert.equal(card.querySelector(".delta").textContent, `${MINUS}720 lines (${MINUS}100%)`);
   assert.match(card.querySelector(".head").textContent, /Matches the ask/);
   assert.match(card.querySelector(".risk").textContent, /that day's reminders are lost/);
-  assert.equal(page.text("#running"), `1 feature changed: ${MINUS}720 lines (${MINUS}70%) · 0 issues filed`);
+  assert.equal(page.text("#running"), `1 feature changed: ${MINUS}720 lines (${MINUS}70%) · 0 issues filed · 4 not chosen yet`);
 
   page.slide("delivery-queue", 2);
   assert.equal(card.querySelector(".risk").hidden, true);
@@ -158,6 +158,69 @@ test("cutting what a kept feature needs warns on both cards, and either button s
   assert.doesNotMatch(page.brief(), /break something kept/);
 });
 
+test("a size that nobody touched is marked, on the card and in the brief", () => {
+  const page = open(build());
+  const card = page.card("delivery-queue");
+  const mark = () => !card.querySelector('.head [data-tone="open"]').hidden;
+  const keep = card.querySelector(".actions button");
+  page.slide("reminder-email", 2);
+  assert.equal(mark(), true);
+  assert.equal(keep.textContent, "Keep Bloated");
+  assert.ok(page.brief().includes(
+    "## Not touched by the reviewer\n\nThese stand at the size they started with. That is no choice yet, " +
+    "so ask about them before you build on it.\n\n" +
+    "- Delivery queue: Bloated (5 of 5)\n- Reminder preferences: Thorough (4 of 5)\n" +
+    "- Daily job: Lean (2 of 5)\n- Follow-up issues: Thorough (4 of 5)\n\n"), page.brief());
+
+  // Keeping the size it started with is a choice, and it survives a reload.
+  keep.click();
+  assert.equal(mark(), false);
+  assert.equal(keep.parentNode.hidden, true);
+  assert.equal(page.$("*:focus"), card.querySelector("input[type=range]"));
+  assert.doesNotMatch(page.brief().split("## Not touched by the reviewer")[1], /Delivery queue/);
+  assert.match(open(build(), { saved: page.saved() }).text("#running"), / · 3 not chosen yet$/);
+
+  page.$("#snap").click();
+  assert.doesNotMatch(page.brief(), /Not touched/);
+  assert.doesNotMatch(page.text("#running"), /not chosen/);
+  page.$("#reset").click();
+  assert.equal(page.text("#running"), "No changes yet · 5 not chosen yet");
+});
+
+test("with picks it starts at them, and one button takes them all", () => {
+  const picks = [1, 2, 2, 2, undefined];
+  const html = build((s) => {
+    s.features.forEach((f, i) => { if (picks[i]) f.pick = picks[i]; });
+    s.features[0].levels[0].risk = "A lost email.";
+  });
+  const page = open(html);
+  const positions = () => EXAMPLE.features.map((f) => Number(page.card(f.id).querySelector("input[type=range]").value));
+  const started = [1, 2, 2, 2, 4];
+  assert.deepEqual(positions(), started);
+  assert.match(page.text("#how"), /It starts at Claude's pick\./);
+  assert.match(page.text("#running"), /^3 features changed: .* 5 not chosen yet$/);
+  assert.match(page.card("preferences").querySelectorAll(".stop")[1].textContent, /Pick/);
+  // Nobody accepted this risk yet.
+  assert.match(page.brief(), /- Risk at this size: A lost email\./);
+  assert.doesNotMatch(page.brief(), /- Risk the reviewer accepted/);
+
+  page.$("#use-picks").click();
+  assert.deepEqual(positions(), started);
+  assert.match(page.brief(), /- Risk the reviewer accepted: A lost email\./);
+  assert.doesNotMatch(page.brief(), /Not touched/);
+
+  page.slide("preferences", 5);
+  page.$("#reset").click();
+  assert.deepEqual(positions(), started);
+  assert.match(page.text("#running"), /5 not chosen yet$/);
+});
+
+test("without a pick there is no button for them", () => {
+  const page = open(build());
+  assert.equal(page.$("#picks").hidden, true);
+  assert.match(page.text("#how"), /It starts at what exists now\./);
+});
+
 test("a planned sheet asks for a plan, not code", () => {
   const page = open(build((s) => { s.stage = "planned"; }));
   page.slide("delivery-queue", 1);
@@ -183,13 +246,13 @@ test("choices survive a reload, and a rebuilt sheet can move the starting point"
 
 test("broken or stale saved data never breaks the page", () => {
   for (const saved of ["not json", "null", '{"stops":{"delivery-queue":9,"gone":2},"notes":4}']) {
-    assert.equal(open(build(), { saved }).text("#running"), "No changes yet");
+    assert.equal(open(build(), { saved }).text("#running"), "No changes yet · 5 not chosen yet");
   }
 });
 
 test("a feature id that names an object property is an ordinary feature", () => {
   const page = open(build((s) => { s.features[0].id = "constructor"; }));
-  assert.equal(page.text("#running"), "No changes yet");
+  assert.equal(page.text("#running"), "No changes yet · 5 not chosen yet");
   assert.equal(page.card("constructor").querySelector("input[type=range]").value, "5");
 });
 
