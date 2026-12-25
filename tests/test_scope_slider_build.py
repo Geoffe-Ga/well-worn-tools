@@ -78,6 +78,8 @@ def test_sheet_problems(mutate: Mutation, expected: str) -> None:
         (lambda f: f.update(origin="asked"), "needs the 'quote' that asks for it"),
         (lambda f: f.update(asked=2), "'asked' must be 1"),
         (lambda f: f.update(refs=[1]), "'refs' must be a list of strings"),
+        (lambda f: f.update(pick=0), "'pick' must be a stop from 1 to 5"),
+        (lambda f: f.update(pick=None), "'pick' must be a stop from 1 to 5"),
         (lambda f: f.update(needs={}), "'needs' must be a list"),
         (lambda f: f.update(needs=["daily-job"]), "needs[0]: must be an object"),
         (lambda f: f.update(needs=[{**NEED, "form": 2}]), "needs[0]: unknown key 'form'"),
