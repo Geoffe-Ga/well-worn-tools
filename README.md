@@ -23,12 +23,13 @@ A curated collection of Claude Code skills for software engineering excellence, 
 | **discord-ralph-recap** | Post a beautifully formatted Ralph tick-loop recap to Discord on every merged PR — merge rate, review iterations to LGTM, backlog ETA, and a ten-word "what this unlocked" headline |
 | **distribute-skills** | Push well-worn-tools skills, workflows, and multi-directory scaffolding bundles (e.g. the Ralph loop) outward to any target repo via per-target PRs (`metadata.distribute: false`) |
 | **documentation** | Language-specific documentation patterns for docstrings, module docs, and API references |
+| **drain** | Take a set of issues from open to merged without the person: as many at once as can't collide, one CI run for each pull request, a look at the running app before a visible change, and a merge once every gate passes |
 | **error-handling** | Robust error handling that fails fast with clear diagnostics |
 | **file-naming-conventions** | ISO 8601 date-prefix naming for documents and plans |
 | **flare** | One-shot bug/feature reporting: research the repo, write a code-grounded, agent-ready ticket, dedupe, and file it in a single turn |
 | **frontend-aesthetics** | Polished, accessible frontend UI with design tokens and semantic HTML |
 | **graph** | Answer codebase questions from a `graphify` knowledge graph (query, path, explain, affected) before sweeping files by hand |
-| **max-quality-no-shortcuts** | Anti-bypass philosophy: fix root causes instead of adding `noqa` / `type: ignore` |
+| **max-quality-no-shortcuts** | Fix the cause a check found instead of silencing it, with the few exceptions that count and what each has to carry |
 | **mutation-testing** | Write high-value tests that kill mutants through logic validation |
 | **preflight** | Run the full pre-commit suite, diagnose every failure, and iterate until all hooks pass green |
 | **prompt-engineering** | Transform vague requests into effective 6-component prompts |
@@ -44,7 +45,7 @@ A curated collection of Claude Code skills for software engineering excellence, 
 | **testing** | Comprehensive test writing with TDD, AAA pattern, and language-specific frameworks |
 | **tracer-code** | Incremental system building: wire the skeleton first, then replace stubs |
 | **triage-and-plan** | Deep multi-dimensional codebase analysis that generates a structured epic of local issue files |
-| **ultracode** | Autonomous multi-agent backlog drain that works the whole open backlog in priority waves and re-arms its own wake every turn |
+| **ultracode** | The heavier drain, for sessions with the Workflow and ScheduleWakeup tools: works the whole open backlog in priority waves and re-arms its own wake every turn |
 | **user-facing-error-messages** | Audit and rewrite user-facing error messages so users can self-serve instead of emailing support |
 | **vibe** | Code style, naming conventions, and structural patterns for consistent codebases |
 | **walkthrough** | Hand-hold the user through a human-only ops/console ticket one verified, gated block at a time |
