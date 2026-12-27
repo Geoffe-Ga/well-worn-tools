@@ -39,7 +39,7 @@
 
 ## Need
 
-A feature that is kept can depend on one that gets cut. The page then warns on both cards and offers both ways out, and the brief lists what is still broken.
+A feature that is kept can depend on one that gets cut. The page then warns on both cards and offers each way out, and the brief lists what is still broken.
 
 | Field | Required | Notes |
 |---|---|---|
