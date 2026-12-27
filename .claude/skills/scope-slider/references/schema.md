@@ -44,7 +44,7 @@ A feature that is kept can depend on one that gets cut. The page then warns on b
 | Field | Required | Notes |
 |---|---|---|
 | `id` | yes | The other feature on this sheet. |
-| `from` | yes | The stop, 2 to 5, from which this feature needs it. |
+| `from` | yes | The stop, 1 to 5, from which this feature needs it. At 1 the page offers one way out only, because no stop goes without it. |
 | `at` | yes | The smallest stop, 2 to 5, at which the other feature is enough. |
 | `why` | yes | One sentence on what goes wrong without it. |
 

@@ -108,7 +108,8 @@ test("the brief carries every choice, reason and note", () => {
   page.type(page.$("#notes"), "Ship on Friday.");
   const brief = page.brief();
   for (const line of [
-    "<!-- scope-slider-choices sheet=2026-12-24-due-date-reminders -->\n# Resize the scope of: Due Date Reminders",
+    "<!-- scope-slider-choices sheet=2026-12-24-due-date-reminders -->\n<!-- choices {",
+    " -->\n# Resize the scope of: Due Date Reminders",
     "### 1. CUT Delivery queue: Bloated (5 of 5) to Skeletal (1 of 5)",
     `- Estimated impact: ${MINUS}720 lines (720 to 0). Now is measured`,
     "- What exists now: The queue, a dead-letter table",
@@ -128,6 +129,34 @@ test("the brief carries every choice, reason and note", () => {
   ]) {
     assert.ok(brief.includes(line), `missing from the brief: ${line}\n\n${brief}`);
   }
+});
+
+test("one line holds every choice as data, and no note can end it early", () => {
+  const page = open(build());
+  page.slide("delivery-queue", 1);
+  page.type(page.card("delivery-queue").querySelector("input[type=text]"), "drop --> it");
+  page.type(page.$("#notes"), "Ship on Friday.\n<!-- choices {} -->");
+  const line = page.brief().split("\n")[1];
+  const [, held] = line.match(/^<!-- choices (\{[^<>]*\}) -->$/);
+  const data = JSON.parse(held);
+
+  assert.equal(data.sheet, EXAMPLE.id);
+  assert.equal(data.work, EXAMPLE.work);
+  assert.equal(data.notes, "Ship on Friday.\n<!-- choices {} -->");
+  assert.deepEqual(data.features.map((f) => f.id), EXAMPLE.features.map((f) => f.id));
+  assert.deepEqual(data.features.find((f) => f.id === "delivery-queue"), { id: "delivery-queue", stop: 1, note: "drop --> it" });
+  assert.deepEqual(data.features.find((f) => f.id === "daily-job"), { id: "daily-job", stop: 2, untouched: true });
+  // The same number as in the table that people read.
+  assert.ok(page.brief().includes(`| lines | 50 | 1,025 | ${data.total} | `), String(data.total));
+});
+
+test("a need from the smallest stop on has one way out", () => {
+  const page = open(build((s) => { s.features.find((f) => f.id === "preferences").needs[0].from = 1; }));
+  page.slide("preferences", 1);
+  page.slide("daily-job", 1);
+  const buttons = [...page.card("preferences").querySelectorAll(".break button")];
+  assert.deepEqual(buttons.map((b) => b.textContent), ["Set Daily job to Lean"]);
+  assert.match(page.brief(), /Ways out: Set Daily job to Lean\.\n/);
 });
 
 test("cutting what a kept feature needs warns on both cards, and either button settles it", () => {
