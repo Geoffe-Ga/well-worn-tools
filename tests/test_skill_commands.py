@@ -15,14 +15,15 @@ MOVED = [
     "await-claude-review",
     "ci-debugging",
     "comprehensive-pr-review",
+    "drain",
     "flare",
     "git-workflow",
     "scan-issue-writer",
     "spec-decomposition",
     "stay-green",
 ]
-# These two run no GitHub command of their own.
-USES_GITHUB = [name for name in MOVED if name not in {"comprehensive-pr-review", "stay-green"}]
+# These three run no GitHub command of their own.
+USES_GITHUB = [name for name in MOVED if name not in {"comprehensive-pr-review", "drain", "stay-green"}]
 HELPER = '"${CLAUDE_PLUGIN_ROOT}/scripts/github.py"'
 FALLBACK = "references/without-the-helper.md"
 REFUSED = re.compile(r"\bgh (?!api\b)[a-z]+|graphql", re.IGNORECASE)
