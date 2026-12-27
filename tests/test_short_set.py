@@ -63,6 +63,13 @@ def test_a_drain_covers_a_merge_only_in_the_persons_own_words() -> None:
     assert "A list that you or another session made from their message doesn't" in step
 
 
+def test_a_decision_sheet_keeps_out_what_was_read_in_private() -> None:
+    """A sheet lands in a repo, and a repo can be opened to everyone later."""
+    page = read("decide")
+    assert "facts that you read in the user's private repos or documents out of it" in page
+    assert "ask before you write it down" in page
+
+
 def test_drain_calls_every_other_skill_of_the_set() -> None:
     assert named_skills(read("drain")) == {*SHORT_SET, "flare"} - {"drain"}
 
