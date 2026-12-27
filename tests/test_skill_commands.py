@@ -73,8 +73,24 @@ def test_flare_leads_to_app_goblins_script() -> None:
     page = (SKILLS / "flare" / "references/in-app-goblin.md").read_text(encoding="utf-8")
     before_the_steps = skill.split("### Step 1")[0]
     assert "](references/in-app-goblin.md) in place of steps 4 to 7" in before_the_steps
-    commands = re.findall(r'"\$\{CLAUDE_PLUGIN_ROOT\}/scripts/flare\.py" (\w+)', page)
+    commands = re.findall(r'"PLUGIN_FOLDER/scripts/flare\.py" (\w+)', page)
     assert commands == ["near", "file", "again", "ask", "answer"]
+
+
+def test_only_a_skill_itself_uses_a_folder_that_gets_filled_in() -> None:
+    """Claude fills these in when it loads a SKILL.md. A page it opens later keeps them as they are."""
+    left = [
+        page.relative_to(SKILLS).as_posix()
+        for page in sorted(SKILLS.rglob("*.md"))
+        if page.name != "SKILL.md" and "${CLAUDE_" in page.read_text(encoding="utf-8")
+    ]
+    assert left == []
+
+
+def test_the_page_says_what_the_folder_stands_for() -> None:
+    page = (SKILLS / "flare" / "references/in-app-goblin.md").read_text(encoding="utf-8")
+    before_the_first = page.split("```bash")[0]
+    assert "`PLUGIN_FOLDER` stands for App Goblin's own folder" in before_the_first
 
 
 def test_the_example_of_a_report_is_whole() -> None:
