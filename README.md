@@ -12,6 +12,7 @@ A curated collection of Claude Code skills for software engineering excellence, 
 | **backlog-grooming** | Systematic GitHub backlog maintenance: review PRs, close issues, identify gaps |
 | **bug-squashing-methodology** | 6-step bug fix process — reproduce first, then root cause analysis and TDD |
 | **ci-debugging** | Debug CI test failures with structured protocol |
+| **clicklist** | Build a one-page checklist for what only the user can click through in someone else's software: a checkbox and an Open button for every step, checked against the official docs, every link tested, and notes that Claude answers in the next version |
 | **collect-skills** | Discover and ingest skills from sibling GitHub repos owned by the same user/org, with adaptation pass to fit well-worn-tools (`metadata.distribute: false`) |
 | **comprehensive-pr-review** | 10-section PR review covering security, quality, testing, and docs |
 | **concurrency** | Safe concurrent code patterns across Python, TypeScript, Go, and Rust |

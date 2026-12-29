@@ -12,11 +12,12 @@ description: >-
   delivers ONE doable block at a time — exact click path or exact command —
   and stops at a gate the user clears by pasting back non-sensitive evidence.
   Do NOT use for coding tickets (use continue-epic), for PR review feedback
-  (use address-feedback), or to perform the console steps itself — the whole
+  (use address-feedback), for a page of steps to work through alone (use
+  clicklist), or to perform the console steps itself — the whole
   point is that a human holds these credentials.
 metadata:
   author: Geoff
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Walkthrough — a human-in-the-loop ops runbook
