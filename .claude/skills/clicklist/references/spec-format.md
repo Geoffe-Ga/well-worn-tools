@@ -55,13 +55,13 @@ The checker refuses a link, or a redirect, that leads to a private, loopback or 
 "answers": {
   "way-back": [
     {
-      "note_sha": "0394ce87d667",
+      "note_sha": "...",
       "answered": "2026-12-28",
       "question": "Can I print the codes instead?",
       "answer": "Yes. A printed copy in a drawer at home works, as long as ...",
       "sources": [{"label": "...", "url": "https://...", "expect": ["..."]}]
     },
-    {"note_sha": "9f1c0a2b3c4d", "answered": "2026-12-28", "answer": null}
+    {"note_sha": "...", "answered": "2026-12-28", "answer": null}
   ]
 }
 ```

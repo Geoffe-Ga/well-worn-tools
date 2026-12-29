@@ -74,9 +74,11 @@ def clean(raw: Any, slug: str, now: dt.datetime) -> dict[str, Any]:
     one becomes ``now``.
     """
     if not isinstance(raw, dict) or raw.get("artifact") != ARTIFACT:
-        raise StateError("not progress from a clicklist")
+        problem = "not progress from a clicklist"
+        raise StateError(problem)
     if raw.get("slug") != slug:
-        raise StateError("it belongs to a different clicklist")
+        problem = "it belongs to a different clicklist"
+        raise StateError(problem)
     comments = raw.get("comments", "")
     if not isinstance(comments, str) or len(comments) > MAX_COMMENTS:
         raise StateError(f"comments must be text of at most {MAX_COMMENTS} characters")

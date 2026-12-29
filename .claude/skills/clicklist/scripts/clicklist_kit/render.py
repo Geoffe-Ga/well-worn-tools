@@ -54,5 +54,6 @@ def unpack(page: str) -> tuple[Any, Any]:
     except ValueError as exc:
         raise PageError(f"its data is damaged: {exc}") from exc
     if not isinstance(data, dict) or "spec" not in data:
-        raise PageError("not a page that this skill built")
+        problem = "not a page that this skill built"
+        raise PageError(problem)
     return data["spec"], data.get("state")
