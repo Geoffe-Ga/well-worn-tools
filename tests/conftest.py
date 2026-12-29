@@ -20,6 +20,7 @@ RALPH_RECAP_DIR = REPO_ROOT / ".claude/skills/discord-ralph-recap/scripts"
 SCAN_WRITER_DIR = REPO_ROOT / ".claude/skills/scan-issue-writer/scripts"
 DECIDE_DIR = REPO_ROOT / ".claude/skills/decide/scripts"
 SCOPE_SLIDER_DIR = REPO_ROOT / ".claude/skills/scope-slider/scripts"
+CLICKLIST_DIR = REPO_ROOT / ".claude/skills/clicklist/scripts"
 
 
 def _load(name: str, path: Path) -> ModuleType:
@@ -47,3 +48,7 @@ scope_build = _load("ww_scope_build", SCOPE_SLIDER_DIR / "build.py")
 if str(RALPH_RECAP_DIR) not in sys.path:
     sys.path.insert(0, str(RALPH_RECAP_DIR))
 ralph_recap = _load("ww_ralph_recap", RALPH_RECAP_DIR / "recap.py")
+
+# The clicklist skill is a package, so its tests import `clicklist_kit` by name.
+if str(CLICKLIST_DIR) not in sys.path:
+    sys.path.insert(0, str(CLICKLIST_DIR))

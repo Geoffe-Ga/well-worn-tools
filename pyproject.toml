@@ -43,6 +43,7 @@ mypy_path = [
     ".claude/skills/distribute-skills/scripts",
     ".claude/skills/collect-skills/scripts",
     ".claude/skills/discord-ralph-recap/scripts",
+    ".claude/skills/clicklist/scripts",
     "tests",
 ]
 
