@@ -462,3 +462,36 @@ def test_generate_headline_falls_back_on_sdk_error(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")  # pragma: allowlist secret
 
     assert recap.generate_headline("feat: add energy ledger", "Body") == "add energy ledger"
+
+
+# --- recap.main: a repo that hasn't set the recap up --------------------------
+
+
+def _discord_env(monkeypatch: pytest.MonkeyPatch, token: str, channel: str) -> None:
+    """Set the two Discord settings as Actions does: an unset secret is ""."""
+    monkeypatch.setenv("DISCORD_BOT_TOKEN", token)
+    monkeypatch.setenv("RALPH_CHANNEL_ID", channel)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setattr(recap, "_gather", lambda *a, **k: {"embeds": []})
+
+
+def test_skip_if_unconfigured_passes_with_a_notice(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _discord_env(monkeypatch, token="", channel="")
+
+    assert recap.main(["--repo", "o/r", "--skip-if-unconfigured"]) == 0
+    assert "::notice::Ralph Recap is not set up here" in capsys.readouterr().out
+
+
+def test_without_the_flag_missing_settings_still_fail(monkeypatch: pytest.MonkeyPatch) -> None:
+    _discord_env(monkeypatch, token="", channel="")
+
+    assert recap.main(["--repo", "o/r"]) == 2
+
+
+@pytest.mark.parametrize(("token", "channel"), [("bot-token", ""), ("", "123")])
+def test_half_a_setup_fails_even_with_the_flag(monkeypatch: pytest.MonkeyPatch, token: str, channel: str) -> None:
+    _discord_env(monkeypatch, token=token, channel=channel)
+
+    assert recap.main(["--repo", "o/r", "--skip-if-unconfigured"]) == 2

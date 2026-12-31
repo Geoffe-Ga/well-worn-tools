@@ -10,6 +10,7 @@ name: Iteration Trigger
 #   RALPH_BOT_PAT  - personal access token for the repo owner with `pull-requests: write`.
 #                    Without this the comment would post as github-actions[bot]
 #                    and the mobile webhook would not recognize the author.
+#                    Until it exists, the job skips the post with a notice.
 
 on:
   workflow_run:
@@ -55,6 +56,11 @@ jobs:
           REVIEW_AUTHORS: '["Geoffe-Ga", "github-actions[bot]"]'
         run: |
           set -euo pipefail
+
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Iteration Trigger is not set up here: RALPH_BOT_PAT is not set."
+            exit 0
+          fi
 
           # Pull PR comments once (first 100 is plenty for an active PR).
           gh api "repos/$REPO/issues/$PR/comments?per_page=100" > comments.json

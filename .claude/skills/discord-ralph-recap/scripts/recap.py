@@ -19,6 +19,9 @@ This is meant to run from a GitHub Actions workflow keyed on
         python .claude/skills/discord-ralph-recap/scripts/recap.py --repo your-org/your-repo --dry-run
 
 `--dry-run` prints the rendered embed as JSON instead of posting it.
+`--skip-if-unconfigured` exits 0 with a notice while neither Discord setting
+exists, so a repo that hasn't set the recap up stays green. With only one of
+the two set, or a wrong one, the run still fails.
 
 The backlog count mirrors `scripts/ralph/pick-next.sh`: open issues bearing any
 of the picker's exclude labels (epics, blocked, etc.) are not part of Ralph's
@@ -664,7 +667,15 @@ def _deliver(channel_id: str | None, payload: dict[str, Any]) -> None:
         raise RecapError(f"network failure talking to Discord: {exc.reason}") from exc
 
 
+def _is_unconfigured(channel_id: str | None) -> bool:
+    """Say whether nobody has set the recap up: neither Discord setting exists."""
+    return not channel_id and not os.environ.get("DISCORD_BOT_TOKEN")
+
+
 def _run(args: argparse.Namespace) -> int:
+    if args.skip_if_unconfigured and _is_unconfigured(args.channel_id):
+        print("::notice::Ralph Recap is not set up here: DISCORD_BOT_TOKEN and RALPH_CHANNEL_ID are not set.")
+        return 0
     if not args.repo:
         raise RecapError("--repo or $GITHUB_REPOSITORY is required", code=2)
     gh_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -690,6 +701,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--channel-id", default=os.environ.get("RALPH_CHANNEL_ID"))
     parser.add_argument("--max-prs", type=int, default=DEFAULT_MAX_PRS)
     parser.add_argument("--dry-run", action="store_true", help="print the embed instead of posting")
+    parser.add_argument(
+        "--skip-if-unconfigured", action="store_true", help="exit 0 while neither Discord setting exists"
+    )
     args = parser.parse_args(argv)
     try:
         return _run(args)

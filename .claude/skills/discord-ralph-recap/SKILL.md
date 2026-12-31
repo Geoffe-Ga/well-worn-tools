@@ -70,7 +70,7 @@ mkdir -p .github/workflows
 cp .claude/skills/discord-ralph-recap/assets/ralph-recap.yml .github/workflows/ralph-recap.yml
 ```
 
-Then add the repository secret `DISCORD_BOT_TOKEN` and the repository variable (or secret) `RALPH_CHANNEL_ID`. Add `ANTHROPIC_API_KEY` as a secret if you want the Claude headline. The workflow reads them as env vars of the same name — no code change needed.
+Then add the repository secret `DISCORD_BOT_TOKEN` and the repository variable (or secret) `RALPH_CHANNEL_ID`. Add `ANTHROPIC_API_KEY` as a secret if you want the Claude headline. The workflow reads them as env vars of the same name — no code change needed. Until you add them, each merge gives a green run with a notice instead of a post.
 
 ### Step 3: Dry-run locally before trusting the trigger
 
