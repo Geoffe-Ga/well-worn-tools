@@ -48,7 +48,7 @@ def _comment(comment_id: int, login: str, verdict: str, user_type: str = "Bot") 
     }
 
 
-def _run_trigger(tmp_path: Path, comments: list[dict[str, Any]]) -> str:
+def _run_trigger(tmp_path: Path, comments: list[dict[str, Any]], token: str = "stub") -> str:
     """Run the workflow's script and return what it posted ("" if nothing)."""
     steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["nudge"]["steps"]
     step = next(s for s in steps if s.get("name") == STEP_NAME)
@@ -66,6 +66,7 @@ def _run_trigger(tmp_path: Path, comments: list[dict[str, Any]]) -> str:
             **os.environ,
             "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
             "STUB_DIR": str(tmp_path),
+            "GH_TOKEN": token,
             "REPO": "o/r",
             "PR": "7",
             "SHA": "abc123",
@@ -116,3 +117,10 @@ def test_later_lgtm_cannot_override_the_review(tmp_path: Path) -> None:
     assert "**VERDICT**: CHANGES REQUESTED" in posted
     assert "pull comment 1 " in posted
     assert CLEARED not in posted
+
+
+def test_without_the_token_the_job_passes_and_posts_nothing(tmp_path: Path) -> None:
+    """A repo with no RALPH_BOT_PAT gets a green run, not a red one per review."""
+    posted = _run_trigger(tmp_path, [_comment(1, REVIEW_ACCOUNTS[1], "LGTM")], token="")
+
+    assert posted == ""
